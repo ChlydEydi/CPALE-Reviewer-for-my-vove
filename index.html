@@ -95,7 +95,13 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @keyframes soft{from{opacity:0}to{opacity:1}}
 .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .mh h2{font-size:clamp(26px,4vw,32px)}.mh p{margin:6px 0 0;color:var(--mute)}
-.ms{margin-top:22px}.msh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.scrow{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 6px}
+.sc{min-height:44px;padding:0 8px 0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.sc:hover{border-color:var(--g)}.sc[aria-pressed=true]{background:light-dark(#0f5c4a,#23806a);border-color:transparent;color:#fff}
+.bd{min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:grid;place-items:center;background:var(--red);color:#fff;font-size:13px}
+.bd-ok{background:var(--blue)}.bd svg{width:14px;height:14px}
+.mhint{color:var(--mute);margin:14px 0 4px}
+.ms{margin-top:14px}.msh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .msh b{font-family:Archivo,sans-serif}.msh p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 .mb{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);min-height:88px}
@@ -152,7 +158,7 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.8.0",UPDATED="Dec 3, 2026";
+const VERSION="1.8.1",UPDATED="Dec 3, 2026";
 const LOG=[
  ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
  ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
@@ -301,15 +307,22 @@ const ICON={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5
  no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'};
 const missItems=k=>Q.filter(x=>st.missed.includes(x.id)&&(!k||x.s===k));
 const toReview=k=>{const it=missItems(k),t=it.filter(x=>!st.last[x.id]);return (t.length?t:it).map(x=>x.id)};
+let msub=null;
 function board(){
   list=[];i=0;sheet.classList.remove("fixed");document.body.classList.remove("cv");
   const items=missItems(),todo=items.filter(x=>!st.last[x.id]),done=items.length-todo.length;
-  if(!items.length){sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in any quiz will show up here, grouped by subject.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
+  if(!items.length){msub=null;sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in any quiz will show up here, grouped by subject.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
+  const subs=Object.keys(SUBJ).filter(k=>items.some(x=>x.s===k));
+  if(msub&&!subs.includes(msub))msub=null;
   const box=x=>{const ok=!!st.last[x.id];return `<button class="mb ${ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${ok?"Now correct":"Still wrong"}: review this ${x.s} question"><span class="mi">${ok?ICON.ok:ICON.no}</span><span class="mt"><span class="mq" data-q="${x.id}"></span></span></button>`};
-  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>Latest result for every subject: ${todo.length} still wrong · ${done} now correct. Tap a box to review it.</p></div>
-   <div class="row"><button class="btn" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>`+
-   Object.keys(SUBJ).map(k=>{const it=items.filter(x=>x.s===k);if(!it.length)return "";const w=it.filter(x=>!st.last[x.id]).length;
-    return `<section class="ms"><div class="msh"><div><span class="tag">${k}</span> <b>${SUBJ[k]}</b><p>${w} still wrong · ${it.length-w} now correct</p></div><button class="btn alt" data-rva="${k}">Review ${k} (${w||it.length})</button></div><div class="mgrid">${it.map(box).join("")}</div></section>`}).join("");
+  const chips=subs.map(k=>{const it=items.filter(x=>x.s===k),w=it.filter(x=>!st.last[x.id]).length;
+    return `<button class="sc" data-ms="${k}" aria-pressed="${msub===k}" title="${SUBJ[k]}">${k}<span class="bd ${w?"":"bd-ok"}">${w?w:ICON.ok}</span></button>`}).join("");
+  let sec=`<p class="mhint">Pick a subject above to see its items.</p>`;
+  if(msub){const it=items.filter(x=>x.s===msub),w=it.filter(x=>!st.last[x.id]).length;
+    sec=`<section class="ms"><div class="msh"><div><b>${SUBJ[msub]}</b><p>${w} still wrong · ${it.length-w} now correct. Tap a box to review it.</p></div><button class="btn" data-rva="${msub}">Review ${msub} (${w||it.length})</button></div><div class="mgrid">${it.map(box).join("")}</div></section>`}
+  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>${todo.length} still wrong · ${done} now correct across ${subs.length} subject${subs.length>1?"s":""}.</p></div>
+   <div class="row"><button class="btn alt" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>
+   <div class="scrow" role="group" aria-label="Subjects with misses">${chips}</div>`+sec;
   sheet.querySelectorAll(".mq").forEach(el=>el.textContent=Q[+el.dataset.q].q);
 }
 function review(ids){list=ids.map(id=>Q.find(x=>x.id===id));i=0;picked=null;score=0;render();const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
@@ -431,6 +444,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.rv)review([+b.dataset.rv]);
   else if(b.dataset.go==="rvall")review(shuf(toReview()));
   else if(b.dataset.rva)review(shuf(toReview(b.dataset.rva)));
+  else if(b.dataset.ms){msub=msub===b.dataset.ms?null:b.dataset.ms;board()}
   else if(b.dataset.act){const[a,k]=b.dataset.act.split(":");subj=k;st.subj=k;save();
     if(a==="quiz"){mode="quiz";start()}else{mode="missed";start();review(shuf(toReview(k)))}
     const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
