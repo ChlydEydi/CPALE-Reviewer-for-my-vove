@@ -117,9 +117,10 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   <section class="sheet" id="sheet" aria-live="polite"></section>
   <section class="sheet prog" id="pview" hidden>
     <h2>Your progress</h2>
-    <p class="sub">Accuracy per subject, saved on this device.</p>
+    <p class="sub">Questions you got right on your latest try, out of each subject's total. Saved on this device.</p>
+    <div id="ptot"></div>
     <div id="prog"></div>
-    <button class="btn alt reset" id="reset">Reset progress</button>
+    <button class="btn alt reset" id="reset">Reset all subjects</button>
     <details class="log"><summary>What's new · <span id="ver2"></span></summary><div id="log"></div></details>
   </section>
 </div></main>
@@ -134,7 +135,11 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 .pr{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pr b{font-family:Archivo,sans-serif}.pr span{text-align:right;color:var(--mute);font-size:15px;white-space:nowrap}
 .pm{height:12px;border-radius:6px;background:var(--g2);overflow:hidden}.pm i{display:block;height:100%;background:var(--g)}
-.pr small{grid-column:2/4;color:var(--mute);font-size:14px;margin-top:-6px}
+.pr small{grid-column:2/3;color:var(--mute);font-size:14px;margin-top:-6px}
+.sr{grid-column:3/4;justify-self:end;min-height:40px;padding:0 14px;font-size:14px;margin-top:-6px}
+.sr[data-c]{background:var(--redbg);color:var(--red);border-color:var(--red)}
+#ptot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0 12px;border-bottom:1px solid var(--rule)}
+#ptot b{font-family:Archivo,sans-serif;font-size:28px}#ptot span{color:var(--mute)}
 .reset{margin-top:16px}
 .log{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
 .log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:.35em}
@@ -143,8 +148,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.5.1",UPDATED="Dec 3, 2026";
+const VERSION="1.6.0",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.6.0","Dec 3, 2026",["Progress now shows correct answers out of each subject's total questions, based on the latest try, instead of adding up every attempt","Reset button for each subject (tap twice to confirm)","Overall score across all subjects at the top of Progress"]],
  ["1.5.1","Dec 3, 2026",["Answer choices are shuffled every time a question appears, so the correct letter changes"]],
  ["1.5.0","Dec 3, 2026",["Review my misses shows every missed question as its own box","Each box has an X if still wrong or a check if you got it right on review","Tap any box to review that one first, or use Review all to go through every miss","Clear the correct ones tidies the list"]],
  ["1.4.5","Dec 3, 2026",["Buttons are solid: Next no longer turns see-through before you answer"]],
@@ -325,8 +331,7 @@ function render(){
 }
 function answer(k){
   if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=perm[k]===q.a,shown=perm.indexOf(q.a);
-  const s=st.stats[q.s]=st.stats[q.s]||{n:0,r:0};s.n++;
-  st.last[q.id]=ok;if(ok){score++;s.r++}else if(!st.missed.includes(q.id))st.missed.push(q.id);
+  st.last[q.id]=ok;if(ok)score++;else if(!st.missed.includes(q.id))st.missed.push(q.id);
   save();
   sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===shown)b.classList.add("ok");else if(j===k)b.classList.add("no")});
   const ex=sheet.querySelector(".ex");ex.classList.add("show");
@@ -401,9 +406,14 @@ function go(a){
   else{mode=a;start()}
 }
 function prog(){
-  $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{const s=st.stats[k]||{n:0,r:0},p=s.n?Math.round(s.r/s.n*100):0,m=Q.filter(x=>x.s===k&&st.missed.includes(x.id)&&!st.last[x.id]).length;
-    return `<div class="pr"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${s.n?p+"% of "+s.n:"Not started"}</span><small>${SUBJ[k]}${m?" · "+m+" to review":""}</small></div>`}).join("");
+  const all=Q.length,allOk=Q.filter(x=>st.last[x.id]===true).length;
+  $("#ptot").innerHTML=`<b>${allOk}/${all}</b><span>correct overall · ${Math.round(allOk/all*100)}%</span>`;
+  $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{
+    const it=Q.filter(x=>x.s===k),t=it.length,c=it.filter(x=>st.last[x.id]===true).length,w=it.filter(x=>st.last[x.id]===false).length,p=Math.round(c/t*100);
+    return `<div class="pr"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
+      <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}</div>`}).join("");
 }
+function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>delete st.last[id]);st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,#card");if(!b)return;
   if(b.dataset.s){subj=b.dataset.s;st.subj=subj;save();start()}
@@ -414,7 +424,8 @@ document.addEventListener("click",e=>{
   else if(b.dataset.k)answer(+b.dataset.k);
   else if(b.dataset.go)go(b.dataset.go);
   else if(b.id==="card"){flip=!flip;b.classList.toggle("f",flip)}
-  else if(b.id==="reset"){if(b.dataset.c){st.stats={};st.missed=[];st.last={};save();prog();b.textContent="Reset progress";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Tap again to confirm reset"}}
+  else if(b.dataset.rs){if(b.dataset.c)resetSubj(b.dataset.rs);else{document.querySelectorAll(".sr[data-c]").forEach(x=>{delete x.dataset.c;x.textContent="Reset"});b.dataset.c=1;b.textContent="Tap to confirm"}}
+  else if(b.id==="reset"){if(b.dataset.c){resetSubj(null);b.textContent="Reset all subjects";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Tap again to reset everything"}}
 });
 document.addEventListener("keydown",e=>{
   if(e.target.closest&&e.target.closest("#subs,.modes"))return;
