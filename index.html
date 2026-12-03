@@ -91,6 +91,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @keyframes soft{from{opacity:0}to{opacity:1}}
 .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .mh h2{font-size:clamp(26px,4vw,32px)}.mh p{margin:6px 0 0;color:var(--mute)}
+.ms{margin-top:22px}.msh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.msh b{font-family:Archivo,sans-serif}.msh p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 .mb{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);min-height:88px}
 .mb:hover{border-color:var(--g)}
@@ -117,7 +119,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   <section class="sheet" id="sheet" aria-live="polite"></section>
   <section class="sheet prog" id="pview" hidden>
     <h2>Your progress</h2>
-    <p class="sub">Questions you got right on your latest try, out of each subject's total. Saved on this device.</p>
+    <p class="sub">Tap a subject to retake its quiz or review its misses. Questions you got right on your latest try, out of each subject's total. Saved on this device.</p>
     <div id="ptot"></div>
     <div id="prog"></div>
     <button class="btn alt reset" id="reset">Reset all subjects</button>
@@ -136,6 +138,8 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 .pr b{font-family:Archivo,sans-serif}.pr span{text-align:right;color:var(--mute);font-size:15px;white-space:nowrap}
 .pm{height:12px;border-radius:6px;background:var(--g2);overflow:hidden}.pm i{display:block;height:100%;background:var(--g)}
 .pr small{grid-column:2/3;color:var(--mute);font-size:14px;margin-top:-6px}
+.pr{cursor:pointer;border-radius:8px}.pr:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pa{grid-column:1/-1;display:none;gap:8px;flex-wrap:wrap;padding:6px 0 4px}.pr.open .pa{display:flex}.pr.open{background:var(--g2);margin:0 -10px;padding-inline:10px}
 .sr{grid-column:3/4;justify-self:end;min-height:40px;padding:0 14px;font-size:14px;margin-top:-6px}
 .sr[data-c]{background:var(--redbg);color:var(--red);border-color:var(--red)}
 #ptot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0 12px;border-bottom:1px solid var(--rule)}
@@ -148,8 +152,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.6.0",UPDATED="Dec 3, 2026";
+const VERSION="1.7.0",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
  ["1.6.0","Dec 3, 2026",["Progress now shows correct answers out of each subject's total questions, based on the latest try, instead of adding up every attempt","Reset button for each subject (tap twice to confirm)","Overall score across all subjects at the top of Progress"]],
  ["1.5.1","Dec 3, 2026",["Answer choices are shuffled every time a question appears, so the correct letter changes"]],
  ["1.5.0","Dec 3, 2026",["Review my misses shows every missed question as its own box","Each box has an X if still wrong or a check if you got it right on review","Tap any box to review that one first, or use Review all to go through every miss","Clear the correct ones tidies the list"]],
@@ -280,7 +285,7 @@ $("#subs").innerHTML=["ALL",...Object.keys(SUBJ)].map(k=>`<button class="chip" d
 function start(){
   i=0;picked=null;score=0;flip=false;
   const pv=mode==="progress";
-  sheet.hidden=pv;$("#pview").hidden=!pv;$("#subs").hidden=pv;
+  sheet.hidden=pv;$("#pview").hidden=!pv;$("#subs").hidden=pv||mode==="missed";
   document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
   if(pv){document.body.classList.remove("cv");prog();return}
   if(mode==="quiz")list=shuf(Q.filter(inSub));
@@ -293,16 +298,18 @@ function start(){
 }
 const ICON={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'};
-const missItems=()=>Q.filter(x=>st.missed.includes(x.id)&&inSub(x));
+const missItems=k=>Q.filter(x=>st.missed.includes(x.id)&&(!k||x.s===k));
+const toReview=k=>{const it=missItems(k),t=it.filter(x=>!st.last[x.id]);return (t.length?t:it).map(x=>x.id)};
 function board(){
   list=[];i=0;sheet.classList.remove("fixed");document.body.classList.remove("cv");
   const items=missItems(),todo=items.filter(x=>!st.last[x.id]),done=items.length-todo.length;
-  if(!items.length){sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in Quiz mode will show up here as boxes you can review.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
-  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>${todo.length} still wrong · ${done} now correct. Tap a box to review it.</p></div>
-   <div class="row"><button class="btn" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>
-   <div class="mgrid">${items.map(x=>{const ok=!!st.last[x.id];return `<button class="mb ${ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${ok?"Now correct":"Still wrong"}: review this ${x.s} question">
-     <span class="mi">${ok?ICON.ok:ICON.no}</span><span class="mt"><span class="tag">${x.s}</span><span class="mq"></span></span></button>`}).join("")}</div>`;
-  sheet.querySelectorAll(".mq").forEach((el,k)=>el.textContent=items[k].q);
+  if(!items.length){sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in any quiz will show up here, grouped by subject.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
+  const box=x=>{const ok=!!st.last[x.id];return `<button class="mb ${ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${ok?"Now correct":"Still wrong"}: review this ${x.s} question"><span class="mi">${ok?ICON.ok:ICON.no}</span><span class="mt"><span class="mq" data-q="${x.id}"></span></span></button>`};
+  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>Latest result for every subject: ${todo.length} still wrong · ${done} now correct. Tap a box to review it.</p></div>
+   <div class="row"><button class="btn" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>`+
+   Object.keys(SUBJ).map(k=>{const it=items.filter(x=>x.s===k);if(!it.length)return "";const w=it.filter(x=>!st.last[x.id]).length;
+    return `<section class="ms"><div class="msh"><div><span class="tag">${k}</span> <b>${SUBJ[k]}</b><p>${w} still wrong · ${it.length-w} now correct</p></div><button class="btn alt" data-rva="${k}">Review ${k} (${w||it.length})</button></div><div class="mgrid">${it.map(box).join("")}</div></section>`}).join("");
+  sheet.querySelectorAll(".mq").forEach(el=>el.textContent=Q[+el.dataset.q].q);
 }
 function review(ids){list=ids.map(id=>Q.find(x=>x.id===id));i=0;picked=null;score=0;render();const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
 function head(){const pct=list.length?Math.round(i/list.length*100):0;
@@ -410,16 +417,23 @@ function prog(){
   $("#ptot").innerHTML=`<b>${allOk}/${all}</b><span>correct overall · ${Math.round(allOk/all*100)}%</span>`;
   $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{
     const it=Q.filter(x=>x.s===k),t=it.length,c=it.filter(x=>st.last[x.id]===true).length,w=it.filter(x=>st.last[x.id]===false).length,p=Math.round(c/t*100);
-    return `<div class="pr"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
-      <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}</div>`}).join("");
+    const mw=missItems(k).length;
+    return `<div class="pr" data-open="${k}" role="button" tabindex="0" aria-expanded="false"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
+      <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}
+      <div class="pa"><button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button><button class="btn alt" data-act="miss:${k}" ${mw?"":"disabled"}>Review ${k} misses${mw?` (${mw})`:""}</button></div></div>`}).join("");
 }
 function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>delete st.last[id]);st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button,#card");if(!b)return;
+  const b=e.target.closest("button,#card,[data-open]");if(!b)return;
   if(b.dataset.s){subj=b.dataset.s;st.subj=subj;save();start()}
   else if(b.dataset.m){mode=b.dataset.m;start()}
   else if(b.dataset.rv)review([+b.dataset.rv]);
-  else if(b.dataset.go==="rvall"){const it=missItems(),t=it.filter(x=>!st.last[x.id]);review(shuf(t.length?t:it).map(x=>x.id))}
+  else if(b.dataset.go==="rvall")review(shuf(toReview()));
+  else if(b.dataset.rva)review(shuf(toReview(b.dataset.rva)));
+  else if(b.dataset.act){const[a,k]=b.dataset.act.split(":");subj=k;st.subj=k;save();
+    if(a==="quiz"){mode="quiz";start()}else{mode="missed";start();review(shuf(toReview(k)))}
+    const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
+  else if(b.dataset.open){const was=b.classList.contains("open");document.querySelectorAll(".pr.open").forEach(x=>x.classList.remove("open"));if(!was)b.classList.add("open");b.setAttribute("aria-expanded",!was)}
   else if(b.dataset.go==="rvclear"){st.missed=st.missed.filter(id=>!st.last[id]);save();board();prog()}
   else if(b.dataset.k)answer(+b.dataset.k);
   else if(b.dataset.go)go(b.dataset.go);
@@ -428,6 +442,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="reset"){if(b.dataset.c){resetSubj(null);b.textContent="Reset all subjects";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Tap again to reset everything"}}
 });
 document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.open){e.preventDefault();e.target.click();return}
   if(e.target.closest&&e.target.closest("#subs,.modes"))return;
   if(mode!=="cards"&&/^[1-4]$/.test(e.key)){const k=+e.key-1;if(list[i]&&k<list[i].c.length)answer(k)}
   else if(e.key==="Enter"&&mode!=="cards"&&picked!==null){e.preventDefault();go("next")}
