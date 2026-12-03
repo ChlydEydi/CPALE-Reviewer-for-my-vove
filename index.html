@@ -96,10 +96,11 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .mh h2{font-size:clamp(26px,4vw,32px)}.mh p{margin:6px 0 0;color:var(--mute)}
 .scrow{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 6px}
-.sc{min-height:44px;padding:0 8px 0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.sc{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .sc:hover{border-color:var(--g)}.sc[aria-pressed=true]{background:light-dark(#0f5c4a,#23806a);border-color:transparent;color:#fff}
-.bd{min-width:26px;height:26px;padding:0 7px;border-radius:13px;display:grid;place-items:center;background:var(--red);color:#fff;font-size:13px}
-.bd-ok{background:var(--blue)}.bd svg{width:14px;height:14px}
+.sc{gap:6px}.bd{font-size:12px;font-weight:600;color:var(--red);opacity:.85;display:inline-grid;place-items:center}
+.bd-ok{color:var(--blue)}.bd svg{width:12px;height:12px}
+.sc[aria-pressed=true] .bd{color:#fff;opacity:.75}
 .mhint{color:var(--mute);margin:14px 0 4px}
 .ms{margin-top:14px}.msh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .msh b{font-family:Archivo,sans-serif}.msh p{margin:2px 0 0;color:var(--mute);font-size:14px}
@@ -158,7 +159,7 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.8.1",UPDATED="Dec 3, 2026";
+const VERSION="1.8.2",UPDATED="Dec 3, 2026";
 const LOG=[
  ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
  ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
