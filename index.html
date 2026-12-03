@@ -39,8 +39,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #inst{display:none;flex:none}
 .hb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
-.ib{width:44px;padding:0;display:inline-grid;place-items:center}.ib svg{width:20px;height:20px}
-.cb{width:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none}.cb svg{width:20px;height:20px}
+.chip.ib{width:44px;padding:0;display:inline-grid;place-items:center}.ib svg{width:20px;height:20px}
+.mini.cb{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none}.cb svg{width:20px;height:20px}
 #theme{display:inline-flex;align-items:center;gap:8px;padding:0 14px}#theme svg{width:18px;height:18px}
 @media(max-width:520px){#theme{width:44px;padding:0;justify-content:center}#theme span{display:none}}
 .ver{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:#cfe8dd;border:1px solid #ffffff44;border-radius:6px;padding:1px 8px}
@@ -235,12 +235,12 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ckeys button{min-height:46px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:18px}
 .ckeys .op{background:var(--g2)}.ckeys .eq{background:light-dark(#0f5c4a,#23806a);color:#fff;border-color:transparent}
-.lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-style:italic}
+.lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-size:19px;text-align:center}
 .lovenote b{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:6px}
 </style>
 <script>
 {
-const VERSION="2.0.0",UPDATED="Dec 3, 2026";
+const VERSION="2.1.0",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -307,7 +307,9 @@ const TOPIC=[
  "Individual income tax","Corporate income tax","Value-added tax","Donor's tax","Estate tax","Value-added tax","Individual income tax","Final tax on passive income"];
 Q.forEach(q=>q.t=TOPIC[q.id]);
 // Short notes from Chlyde, shown on finishing a quiz or mock exam. Empty = hidden.
-const NOTES=[];
+const NOTES={
+ good:["Congrats hun!!!!!!😁","Galing ng vove ko 😍","Pahinga ka muna saglit 😘","I love youuuuu ❤️","Baka future CPA ko yan 🥰","What if hun time name veve 😉"],
+ tough:["Laban lang hun ko 😗","Break time muna po 👌","Lika foodtrip 😙"]};
 
 const F=[
 ["FAR","Fundamental vs enhancing qualitative characteristics","Fundamental: relevance (incl. materiality) and faithful representation.\nEnhancing: comparability, verifiability, timeliness, understandability."],
@@ -366,8 +368,8 @@ function record(q,ok){
   else if(st.srs[q.id]&&st.srs[q.id].due<=T){const s=st.srs[q.id].step+1;if(s>=GAPS.length)delete st.srs[q.id];else st.srs[q.id]={step:s,due:T+GAPS[s]}}
   const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();
 }
-function loveNote(){if(!NOTES.length)return "";const n=NOTES[Math.random()*NOTES.length|0];return `<p class="lovenote" data-love="${NOTES.indexOf(n)}"></p>`}
-function fillLove(){const el=sheet.querySelector("[data-love]");if(el){el.textContent=NOTES[+el.dataset.love];const b=document.createElement("b");b.textContent="from Chlyde";el.append(b)}}
+function loveNote(good){const L=NOTES[good?"good":"tough"];if(!L.length)return "";return `<p class="lovenote" data-love="${good?"good":"tough"}:${Math.random()*L.length|0}"></p>`}
+function fillLove(){const el=sheet.querySelector("[data-love]");if(el){const[k,n]=el.dataset.love.split(":");el.textContent=NOTES[k][+n];const b=document.createElement("b");b.textContent="from Chlyde";el.append(b)}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 let subj=st.subj||"ALL",mode="today",list=[],i=0,picked=null,score=0,flip=false,perm=[];
@@ -435,7 +437,7 @@ function render(){
     if(mode==="missed"&&list.length===1){board();return}
     if(mode==="due"&&!list.length){today();return}
     const p=Math.round(score/list.length*100);
-    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="due"?`<button class="btn" data-go="today">Back to Today</button>`:mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div>${loveNote()}</div>`;fillLove();return}
+    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="due"?`<button class="btn" data-go="today">Back to Today</button>`:mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div>${loveNote(p>=75)}</div>`;fillLove();return}
   if(mode==="cards"){const c=list[i];
     sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
     <div class="card${flip?" f":""}" id="card" role="button" tabindex="0" aria-label="Flip card"><div class="inner"><div class="face"><h3></h3></div><div class="face back"><p></p></div></div></div>
@@ -611,7 +613,7 @@ function mockResults(){
    <p>Average ${Math.round(r.avg)}% · time used ${fmt(r.used)}. Passing is 75% average with no subject below 65%.</p></div>
    <table class="mres"><thead><tr><th>Subject</th><th>Score</th><th>%</th></tr></thead><tbody>${Object.keys(r.by).map(k=>{const b=r.by[k],p=Math.round(b.c/b.n*100);return `<tr><td>${k}</td><td>${b.c}/${b.n}</td><td class="${p>=65?"":"fail"}">${p}%</td></tr>`}).join("")}</tbody></table>
    <div class="row" style="justify-content:center"><button class="btn" data-go="mnew">New mock exam</button><button class="btn alt" data-go="missed">Review my misses</button></div>
-   ${loveNote()}
+   ${loveNote(r.ok)}
    <h3 style="margin-top:22px">Your answers</h3>
    ${r.rows.map((x,n)=>`<details class="ans ${x.ok?"ok":"no"}"><summary><span class="mi">${x.ok?ICON.ok:ICON.no}</span><span data-aq="${n}"></span></summary><div><p><b>Your answer:</b> <span data-ay="${n}"></span></p><p><b>Correct:</b> <span data-ac="${n}"></span></p><p data-ae="${n}"></p></div></details>`).join("")}`;
   r.rows.forEach((x,n)=>{sheet.querySelector(`[data-aq="${n}"]`).textContent=x.q.s+" · "+x.q.q;sheet.querySelector(`[data-ay="${n}"]`).textContent=x.a===null?"No answer":x.q.c[x.a];
