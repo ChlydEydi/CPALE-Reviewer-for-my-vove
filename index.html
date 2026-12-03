@@ -29,6 +29,8 @@ h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.05;text-wrap:bal
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{max-width:1000px;margin:0 auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:ease}
+.tfade,.tfade *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -154,8 +156,12 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </div></main>
 
 <div id="calc" hidden role="dialog" aria-label="Calculator">
-  <div class="cdisp"><div id="cexpr"></div><div id="cout">0</div></div>
-  <div class="ckeys"></div>
+  <div class="cbar"><span class="cttl">Calculator</span><span class="cmout" id="cmout"></span>
+    <button class="cbtn" data-cmin aria-label="Minimize calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <button class="cbtn" data-cclose aria-label="Close calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
+  <div class="cbody"><div class="cdisp"><div id="cexpr"></div><div id="cout">0</div></div>
+  <div class="ckeys"></div></div>
+  <div class="cres" aria-hidden="true"></div>
 </div>
 
 <style>
@@ -230,18 +236,25 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .rsec{border-top:1px solid var(--rule);padding:12px 0}.rsec h3{font-size:18px;margin-bottom:6px}
 .rsec p{margin:0;white-space:pre-line}
 /* calculator */
-#calc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:41;width:min(300px,calc(100vw - 32px));background:var(--paper);border:1.5px solid var(--rule);border-radius:16px;box-shadow:0 14px 40px #0b2a2150;padding:12px}
-.cdisp{background:var(--g2);border-radius:10px;padding:8px 12px;text-align:right;margin-bottom:10px;overflow-wrap:anywhere}
-#cexpr{min-height:20px;font-size:14px;color:var(--mute)}#cout{font-family:Archivo,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
-.ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.ckeys button{min-height:46px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:18px}
+#calc{position:fixed;left:0;top:0;z-index:41;width:300px;height:420px;min-width:220px;min-height:300px;background:var(--paper);border:1.5px solid var(--rule);border-radius:16px;box-shadow:0 14px 40px #0b2a2150;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+#calc.min{height:auto!important;min-height:0}#calc.min .cbody,#calc.min .cres{display:none}
+.cbar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;background:var(--g2);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.cbar:active{cursor:grabbing}.cttl{font-weight:600;font-size:15px}.cmout{flex:1;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#calc:not(.min) .cmout{visibility:hidden}
+.cbtn{width:40px;height:40px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;flex:none}.cbtn:hover{background:var(--paper)}.cbtn svg{width:18px;height:18px}
+.cbody{flex:1;display:flex;flex-direction:column;padding:10px 12px 12px;min-height:0}
+.cres{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--rule) 50%,var(--rule) 58%,transparent 58%,transparent 70%,var(--rule) 70%,var(--rule) 78%,transparent 78%)}
+.cdisp{background:var(--g2);border-radius:10px;padding:8px 12px;text-align:right;margin-bottom:10px;overflow-wrap:anywhere;flex:none}
+#cexpr{min-height:20px;font-size:14px;color:var(--mute)}#cout{font-family:Archivo,sans-serif;font-size:clamp(24px,10cqw,40px);font-variant-numeric:tabular-nums}
+.ckeys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(36px,1fr);gap:6px;min-height:0}
+.ckeys button{min-height:36px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:clamp(16px,6.5cqw,26px)}
 .ckeys .op{background:var(--g2)}.ckeys .eq{background:light-dark(#0f5c4a,#23806a);color:#fff;border-color:transparent}
 .lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-size:19px;text-align:center}
 .lovenote b{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:6px}
 </style>
 <script>
 {
-const VERSION="2.1.4",UPDATED="Dec 3, 2026";
+const VERSION="2.2.0",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -707,7 +720,11 @@ const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r
  MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
 const curTheme=()=>root.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
 function paintTheme(){const d=curTheme()==="dark";$("#theme").innerHTML=(d?SUN:MOON)+`<span>${d?"Light":"Dark"} mode</span>`;$("#theme").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode")}
-$("#theme").addEventListener("click",()=>{const t=curTheme()==="dark"?"light":"dark";root.dataset.theme=t;try{localStorage.setItem("cpale-theme",t)}catch(e){}paintTheme()});
+$("#theme").addEventListener("click",()=>{const t=curTheme()==="dark"?"light":"dark";
+  const apply=()=>{root.dataset.theme=t;try{localStorage.setItem("cpale-theme",t)}catch(e){}paintTheme()};
+  if(still())return apply();
+  if(document.startViewTransition){document.startViewTransition(apply);return}
+  root.classList.add("tfade");apply();setTimeout(()=>root.classList.remove("tfade"),500)});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",paintTheme);
 paintTheme();
 // reference search
@@ -720,11 +737,28 @@ cal.querySelector(".ckeys").innerHTML=CK.map(k=>`<button data-ck="${k}" class="$
 const calcOpen=()=>!cal.hidden;
 function calcEval(s){const t=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");if(!/^[0-9+\-*/().\s]*$/.test(t)||!t.trim())return null;
   try{const v=Function("return ("+t+")")();return Number.isFinite(v)?+v.toPrecision(12):null}catch(e){return null}}
-function calcShow(){cexp.textContent=cx;const v=calcEval(cx);cout.textContent=v===null?(cx?cout.textContent:"0"):v.toLocaleString(undefined,{maximumFractionDigits:10})}
-function calcPress(k){if(k==="C")cx="";else if(k==="⌫")cx=cx.slice(0,-1);else if(k==="="){const v=calcEval(cx);if(v!==null){cx=String(v);cexp.textContent="";cout.textContent=v.toLocaleString(undefined,{maximumFractionDigits:10});return}}else cx+=k;calcShow()}
+function calcShow(){setTimeout(()=>{$("#cmout").textContent=cout.textContent});cexp.textContent=cx;const v=calcEval(cx);cout.textContent=v===null?(cx?cout.textContent:"0"):v.toLocaleString(undefined,{maximumFractionDigits:10})}
+function calcPress(k){if(k==="C")cx="";else if(k==="⌫")cx=cx.slice(0,-1);else if(k==="="){const v=calcEval(cx);if(v!==null){cx=String(v);cexp.textContent="";cout.textContent=v.toLocaleString(undefined,{maximumFractionDigits:10});$("#cmout").textContent=cout.textContent;return}}else cx+=k;calcShow()}
 function calcKey(e){const m={"*":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Backspace":"⌫","Escape":"ESC",".":".","(":"(",")":")"};
   const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];if(!k)return false;e.preventDefault();if(k==="ESC")toggleCalc(false);else calcPress(k);return true}
-function toggleCalc(o){cal.hidden=!o;document.querySelectorAll("[data-calc]").forEach(x=>x.setAttribute("aria-expanded",o))}
+const CW={};try{Object.assign(CW,JSON.parse(localStorage.getItem("cpale-calc"))||{})}catch(e){}
+const cwSave=()=>{try{localStorage.setItem("cpale-calc",JSON.stringify(CW))}catch(e){}};
+function cwPlace(){const m=8,w=Math.min(CW.w||300,innerWidth-2*m),hh=Math.min(CW.h||420,innerHeight-2*m);
+  if(CW.x==null){CW.x=innerWidth-w-16;CW.y=innerHeight-(CW.min?60:hh)-16}
+  cal.style.width=w+"px";cal.style.height=hh+"px";cal.classList.toggle("min",!!CW.min);
+  const ch=cal.offsetHeight;CW.x=Math.max(m,Math.min(CW.x,innerWidth-w-m));CW.y=Math.max(m,Math.min(CW.y,innerHeight-ch-m));
+  cal.style.left=CW.x+"px";cal.style.top=CW.y+"px";$("#cmout").textContent=cout.textContent}
+function toggleCalc(o){cal.hidden=!o;if(o)cwPlace();document.querySelectorAll("[data-calc]").forEach(x=>x.setAttribute("aria-expanded",o))}
+function cwDrag(handle,onMove){handle.addEventListener("pointerdown",e=>{if(e.target.closest(".cbtn"))return;e.preventDefault();handle.setPointerCapture(e.pointerId);
+  const sx=e.clientX,sy=e.clientY,s0={...CW,w:cal.offsetWidth,h:cal.offsetHeight};
+  const mv=ev=>{onMove(ev.clientX-sx,ev.clientY-sy,s0);cwPlace()},up=()=>{handle.removeEventListener("pointermove",mv);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",up);cwSave()};
+  handle.addEventListener("pointermove",mv);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up)})}
+cwDrag(cal.querySelector(".cbar"),(dx,dy,s)=>{CW.x=s.x+dx;CW.y=s.y+dy});
+cwDrag(cal.querySelector(".cres"),(dx,dy,s)=>{CW.w=Math.max(220,s.w+dx);CW.h=Math.max(300,s.h+dy)});
+cal.querySelector("[data-cmin]").addEventListener("click",()=>{CW.min=!CW.min;cwPlace();cwSave();cal.querySelector("[data-cmin]").setAttribute("aria-label",CW.min?"Expand calculator":"Minimize calculator")});
+cal.querySelector("[data-cclose]").addEventListener("click",()=>toggleCalc(false));
+cal.querySelector(".cbar").addEventListener("dblclick",e=>{if(!e.target.closest(".cbtn"))cal.querySelector("[data-cmin]").click()});
+addEventListener("resize",()=>{if(!cal.hidden)cwPlace()});
 cal.addEventListener("click",e=>{const b=e.target.closest("[data-ck]");if(b)calcPress(b.dataset.ck)});
 // progress transfer
 $("#xcopy").addEventListener("click",async()=>{const code="CPALE1:"+btoa(unescape(encodeURIComponent(JSON.stringify(st))));const o=$("#xout");o.value=code;o.hidden=false;
