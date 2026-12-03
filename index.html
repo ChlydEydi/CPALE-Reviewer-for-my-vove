@@ -39,6 +39,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #inst{display:none;flex:none}
 .hb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.ib{width:44px;padding:0;display:inline-grid;place-items:center}.ib svg{width:20px;height:20px}
+.cb{width:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none}.cb svg{width:20px;height:20px}
 #theme{display:inline-flex;align-items:center;gap:8px;padding:0 14px}#theme svg{width:18px;height:18px}
 @media(max-width:520px){#theme{width:44px;padding:0;justify-content:center}#theme span{display:none}}
 .ver{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:#cfe8dd;border:1px solid #ffffff44;border-radius:6px;padding:1px 8px}
@@ -51,14 +53,17 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .modes .chip{border-radius:10px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
-  <p>Practice questions and flashcards for all six board subjects. Pick a subject, then take a quiz or flip through cards.</p>
+  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip ib" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
+  <p>Practice questions, flashcards, mock exams and a daily plan for all six board subjects.</p>
   <div class="row" id="subs" role="group" aria-label="Subject"></div>
   <div class="row modes" role="group" aria-label="Mode">
-    <button class="chip" data-m="quiz" aria-pressed="true">Quiz</button>
+    <button class="chip" data-m="today" aria-pressed="true">Today</button>
+    <button class="chip" data-m="quiz" aria-pressed="false">Quiz</button>
     <button class="chip" data-m="cards" aria-pressed="false">Flashcards</button>
+    <button class="chip" data-m="mock" aria-pressed="false">Mock exam</button>
     <button class="chip" data-m="missed" aria-pressed="false">Review my misses</button>
     <button class="chip" data-m="progress" aria-pressed="false">Progress</button>
+    <button class="chip" data-m="ref" aria-pressed="false">Reference</button>
   </div>
 </div></header>
 
@@ -108,7 +113,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .mb{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);min-height:88px}
 .mb:hover{border-color:var(--g)}
 .mi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}.mi svg{width:18px;height:18px}
-.is-no .mi{background:var(--red)}.is-ok .mi{background:var(--blue)}.is-ok{background:var(--bluebg)}
+.is-no .mi{background:var(--red)}.is-new .mi{background:light-dark(#b7791f,#a7782e)}.is-ok .mi{background:var(--blue)}.is-ok{background:var(--bluebg)}
 .mt{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .mq{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bar{height:6px;border-radius:3px;background:var(--g2);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
@@ -135,8 +140,22 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
     <div id="ptot"></div>
     <div id="prog"></div>
     <button class="btn alt reset" id="reset">Reset all subjects</button>
+    <div class="xfer">
+      <h3>Move progress to another device</h3>
+      <p class="sub">Progress is saved separately on each device. Copy the code here, then paste it on the other device.</p>
+      <div class="row"><button class="btn alt" id="xcopy">Copy my progress code</button></div>
+      <textarea id="xout" readonly hidden aria-label="Your progress code"></textarea>
+      <label class="lbl" for="xin">Paste a code from another device</label>
+      <textarea id="xin" placeholder="Paste code here"></textarea>
+      <div class="row"><button class="btn alt" id="xload">Load this code</button><span class="xmsg" id="xmsg" role="status"></span></div>
+    </div>
   </section>
 </div></main>
+
+<div id="calc" hidden role="dialog" aria-label="Calculator">
+  <div class="cdisp"><div id="cexpr"></div><div id="cout">0</div></div>
+  <div class="ckeys"></div>
+</div>
 
 <style>
 .prog{background-image:none}
@@ -158,30 +177,70 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 .reset{margin-top:16px}
 </style>
 
+<style>
+.modes .chip{padding:0 14px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+textarea{width:100%;min-height:88px;resize:vertical}
+.lbl{display:block;font-weight:600;margin:14px 0 6px}
+.xfer{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule)}.xfer h3{font-size:20px}
+#xout{margin-top:10px;min-height:70px;font-size:13px;color:var(--mute)}
+.xmsg{color:var(--mute);font-size:15px}
+/* today */
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.tc{border:1.5px solid var(--rule);border-radius:14px;background:var(--paper);padding:16px}
+.tc h3{font-size:18px;margin-bottom:8px}
+.tc .big{font-size:clamp(40px,7vw,56px)}
+.tc p{margin:6px 0 0;color:var(--mute)}
+.tin{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tin input{min-height:44px}.tin input[type=number]{width:96px}
+.cal{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:4px;margin-top:12px}
+.cal i{border-radius:3px;background:var(--g2)}.cal i.l1{background:light-dark(#8fc4ae,#2f6b58)}.cal i.l2{background:light-dark(#0f5c4a,#4fb894)}
+.cal i.now{outline:2px solid var(--blue);outline-offset:1px}
+.lgd{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px}.lgd i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.wk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}.wk:last-child{border-bottom:0}
+.wk span{color:var(--mute);font-size:15px}
+.mini{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:15px}
+.mini[aria-pressed=true]{border-color:var(--g);color:light-dark(#0f5c4a,#9fe0c8)}
+/* flags, notes */
+.mr{display:inline-flex;align-items:center;gap:8px}
+.flag{width:40px;height:40px;margin:-10px -8px -10px 0;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.flag svg{width:20px;height:20px}.flag[aria-pressed=true]{color:light-dark(#b7791f,#f2c46d)}
+.exa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ned{margin-top:10px}.ned .row{margin-top:8px}
+.mynote{margin:10px 0 0;padding:10px 12px;border-left:3px solid light-dark(#b7791f,#f2c46d);background:var(--paper);border-radius:6px;white-space:pre-wrap}
+.mynote:empty{display:none}
+/* mock */
+.tmr{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.tmr.low{color:var(--red)}
+.ch .sel{border-color:var(--g);background:var(--g2)}.ch .sel b{background:light-dark(#0f5c4a,#23806a);color:#fff}
+.mres{border-collapse:collapse;width:100%;margin:14px 0}.mres td,.mres th{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left}
+.mres td:not(:first-child),.mres th:not(:first-child){text-align:right;white-space:nowrap}
+.pass{color:var(--blue)}.fail{color:var(--red)}
+.ans{border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);margin-top:8px}
+.ans summary{cursor:pointer;padding:12px;display:flex;gap:10px;align-items:flex-start;min-height:44px;list-style:none}
+.ans summary::-webkit-details-marker{display:none}
+.ans .mi{width:24px;height:24px}.ans .mi svg{width:14px;height:14px}
+.ans .ok .mi,.ans.ok .mi{background:var(--blue)}.ans.no .mi{background:var(--red)}
+.ans div{padding:0 12px 12px 46px;color:var(--mute)}.ans div b{color:var(--ink)}
+.hist{margin-top:16px}.hist .wk span:last-child{white-space:nowrap}
+/* reference */
+.rsearch{width:100%;min-height:48px;margin:6px 0 14px}
+.rsec{border-top:1px solid var(--rule);padding:12px 0}.rsec h3{font-size:18px;margin-bottom:6px}
+.rsec p{margin:0;white-space:pre-line}
+/* calculator */
+#calc{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));z-index:41;width:min(300px,calc(100vw - 32px));background:var(--paper);border:1.5px solid var(--rule);border-radius:16px;box-shadow:0 14px 40px #0b2a2150;padding:12px}
+.cdisp{background:var(--g2);border-radius:10px;padding:8px 12px;text-align:right;margin-bottom:10px;overflow-wrap:anywhere}
+#cexpr{min-height:20px;font-size:14px;color:var(--mute)}#cout{font-family:Archivo,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
+.ckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ckeys button{min-height:46px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:18px}
+.ckeys .op{background:var(--g2)}.ckeys .eq{background:light-dark(#0f5c4a,#23806a);color:#fff;border-color:transparent}
+.lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-style:italic}
+.lovenote b{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:6px}
+</style>
 <script>
 {
-const VERSION="1.8.3",UPDATED="Dec 3, 2026";
-const LOG=[
- ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
- ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
- ["1.6.0","Dec 3, 2026",["Progress now shows correct answers out of each subject's total questions, based on the latest try, instead of adding up every attempt","Reset button for each subject (tap twice to confirm)","Overall score across all subjects at the top of Progress"]],
- ["1.5.1","Dec 3, 2026",["Answer choices are shuffled every time a question appears, so the correct letter changes"]],
- ["1.5.0","Dec 3, 2026",["Review my misses shows every missed question as its own box","Each box has an X if still wrong or a check if you got it right on review","Tap any box to review that one first, or use Review all to go through every miss","Clear the correct ones tidies the list"]],
- ["1.4.5","Dec 3, 2026",["Buttons are solid: Next no longer turns see-through before you answer"]],
- ["1.4.4","Dec 3, 2026",["Notebook lines around the Next button now line up with the rest of the card"]],
- ["1.4.3","Dec 3, 2026",["Removed the large empty space below the card; only enough room to centre it remains"]],
- ["1.4.2","Dec 3, 2026",["The card is only as tall as its content and stays centred on the screen, so its top and bottom are always visible","Long questions or explanations cap the card at screen height and scroll inside it"]],
- ["1.4.1","Dec 3, 2026",["Scrolling down onto the card glides it into full view","Scrolling up is free, so the tabs are easy to reach","Fixed scrolling getting stuck inside the card"]],
- ["1.4.0","Dec 3, 2026",["The question card fits the screen once you reach it, with Next at the bottom of the card","Long explanations scroll inside the card instead of moving the page","Quicker fades between questions"]],
- ["1.3.3","Dec 3, 2026",["Smoother Next: the current question fades out, the page glides up, then the new one fades in","The card resizes gently to fit the next question instead of stretching or snapping"]],
- ["1.3.2","Dec 3, 2026",["Gentler, slower scroll back to the top after tapping Next","New questions and cards fade in softly"]],
- ["1.3.1","Dec 3, 2026",["Pinned button bar now only appears on quiz questions","Removed the sources note under the card"]],
- ["1.3.0","Dec 3, 2026",["Next button stays pinned at the bottom of the screen while answering a question","After answering, the explanation scrolls into view automatically","Each new question starts at the top of the screen","Fixed the subject label being replaced by the score after answering"]],
- ["1.2.0","Dec 3, 2026",["Progress moved to its own tab","Long flashcard answers now fit inside the card","The page no longer jumps after answering or moving to the next item"]],
- ["1.1.0","Dec 3, 2026",["New title: CPALE Reviewer for my Vove","Version number and this update log"]],
- ["1.0.1","Dec 3, 2026",["Interest income tax updated to CMEPA rules (20% on all deposits from July 2025)","Clearer choices in the One Person Corporation question","Score screen shows the full passing rule (75% average, no subject below 65%)"]],
- ["1.0.0","Dec 3, 2026",["First release: 48 practice questions and 36 flashcards across FAR, AFAR, AUD, MS, RFBT and TAX","Installable app that works offline"]]
-];
+const VERSION="2.0.0",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -239,6 +298,16 @@ const Q=[
 ["TAX","13th month pay and other benefits are excluded from gross income up to:",["₱30,000","₱82,000","₱90,000","₱250,000"],2,"TRAIN raised the ceiling to ₱90,000. The excess is taxable compensation."],
 ["TAX","Interest on a peso bank deposit earned by a resident individual is subject to final tax of:",["10%","15%","20%","25%"],2,"20% final tax. Under CMEPA (RA 12214, effective July 1, 2025), interest from peso and foreign currency deposits of residents is uniformly taxed at 20%, regardless of term (FCDU was 15% before; long-term deposits were exempt)."]
 ].map((r,i)=>({id:i,s:r[0],q:r[1],c:r[2],a:r[3],e:r[4]}));
+const TOPIC=[
+ "Property, plant & equipment","Financial liabilities (bonds)","Inventories","Inventories","Revenue (PFRS 15)","Leases (PFRS 16)","Investments in associates","Conceptual Framework",
+ "Business combinations","Partnership","Long-term construction contracts","Foreign currency transactions","Process costing","Joint arrangements","Consignment","Business combinations",
+ "Audit risk","Audit reports","Audit reports","Audit risk","Assertions & audit evidence","Professional ethics","Assertions & audit evidence","Responsibilities",
+ "Cost-volume-profit analysis","Inventory management","Performance measurement","Cost-volume-profit analysis","Cost-volume-profit analysis","Financial statement analysis","Relevant costing","Capital budgeting",
+ "Obligations & contracts","Corporation law","Corporation law","Obligations & contracts","Partnership law","Negotiable instruments","Obligations & contracts","Corporation law",
+ "Individual income tax","Corporate income tax","Value-added tax","Donor's tax","Estate tax","Value-added tax","Individual income tax","Final tax on passive income"];
+Q.forEach(q=>q.t=TOPIC[q.id]);
+// Short notes from Chlyde, shown on finishing a quiz or mock exam. Empty = hidden.
+const NOTES=[];
 
 const F=[
 ["FAR","Fundamental vs enhancing qualitative characteristics","Fundamental: relevance (incl. materiality) and faithful representation.\nEnhancing: comparability, verifiability, timeliness, understandability."],
@@ -281,49 +350,75 @@ const F=[
 
 const KEY="cpale-rev-v1";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-st.stats=st.stats||{};st.missed=st.missed||[];st.last=st.last||{};
+function fill(o){o.stats=o.stats||{};o.missed=o.missed||[];o.last=o.last||{};o.srs=o.srs||{};o.flags=o.flags||[];o.notes=o.notes||{};o.days=o.days||{};o.goal=o.goal||20;o.exam=o.exam||"";o.mocks=o.mocks||[];return o}
+fill(st);
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const dnum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const nstr=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())};
+const TODAY=()=>dnum(ymd(new Date()));
+const GAPS=[1,3,7,14,30];
+const dueIds=()=>Object.keys(st.srs).filter(id=>st.srs[id].due<=TODAY()).map(Number).filter(id=>Q[id]);
+// One place that records an answer: latest result, misses, spaced repetition, daily count.
+function record(q,ok){
+  const T=TODAY();st.last[q.id]=ok;
+  if(!ok){if(!st.missed.includes(q.id))st.missed.push(q.id);st.srs[q.id]={step:0,due:T+GAPS[0]}}
+  else if(st.srs[q.id]&&st.srs[q.id].due<=T){const s=st.srs[q.id].step+1;if(s>=GAPS.length)delete st.srs[q.id];else st.srs[q.id]={step:s,due:T+GAPS[s]}}
+  const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();
+}
+function loveNote(){if(!NOTES.length)return "";const n=NOTES[Math.random()*NOTES.length|0];return `<p class="lovenote" data-love="${NOTES.indexOf(n)}"></p>`}
+function fillLove(){const el=sheet.querySelector("[data-love]");if(el){el.textContent=NOTES[+el.dataset.love];const b=document.createElement("b");b.textContent="from Chlyde";el.append(b)}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
-let subj=st.subj||"ALL",mode="quiz",list=[],i=0,picked=null,score=0,flip=false,perm=[];
+let subj=st.subj||"ALL",mode="today",list=[],i=0,picked=null,score=0,flip=false,perm=[];
 const $=s=>document.querySelector(s),sheet=$("#sheet");
 const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 const inSub=x=>subj==="ALL"||x.s===subj;
 
 $("#subs").innerHTML=["ALL",...Object.keys(SUBJ)].map(k=>`<button class="chip" data-s="${k}" title="${SUBJ[k]||"All subjects"}">${k==="ALL"?"All":k}</button>`).join("");
 
+const TABOF={due:"today",topic:"quiz"};
+function plain(){sheet.classList.remove("fixed");document.body.classList.remove("cv")}
 function start(){
   i=0;picked=null;score=0;flip=false;
   const pv=mode==="progress";
-  sheet.hidden=pv;$("#pview").hidden=!pv;$("#subs").hidden=pv||mode==="missed";
-  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
-  if(pv){document.body.classList.remove("cv");prog();return}
-  if(mode==="quiz")list=shuf(Q.filter(inSub));
-  else if(mode==="missed")list=[];
-  else list=shuf(F.filter(inSub));
+  sheet.hidden=pv;$("#pview").hidden=!pv;
+  $("#subs").hidden=["progress","missed","today","due"].includes(mode)||(mode==="mock"&&mk.run);
+  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===(TABOF[mode]||mode)));
   document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===subj));
-  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  if(pv){document.body.classList.remove("cv");prog();return}
+  if(mode==="today"){today();return}
   if(mode==="missed"){board();return}
+  if(mode==="ref"){reference();return}
+  if(mode==="mock"){if(mk.run)render();else mockHome();return}
+  if(mode==="due")return;
+  if(mode==="quiz"||mode==="topic")list=shuf(Q.filter(inSub));
+  else list=shuf(F.filter(inSub));
   render();
 }
 const ICON={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'};
-const missItems=k=>Q.filter(x=>st.missed.includes(x.id)&&(!k||x.s===k));
-const toReview=k=>{const it=missItems(k),t=it.filter(x=>!st.last[x.id]);return (t.length?t:it).map(x=>x.id)};
+const missItems=k=>k==="FLAG"?Q.filter(x=>st.flags.includes(x.id)):Q.filter(x=>st.missed.includes(x.id)&&(!k||x.s===k));
+const toReview=k=>{const it=missItems(k);if(k==="FLAG")return it.map(x=>x.id);const t=it.filter(x=>!st.last[x.id]);return (t.length?t:it).map(x=>x.id)};
 let msub=null;
 function board(){
   list=[];i=0;sheet.classList.remove("fixed");document.body.classList.remove("cv");
   const items=missItems(),todo=items.filter(x=>!st.last[x.id]),done=items.length-todo.length;
-  if(!items.length){msub=null;sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in any quiz will show up here, grouped by subject.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
-  const subs=Object.keys(SUBJ).filter(k=>items.some(x=>x.s===k));
+  const fl=missItems("FLAG");
+  if(!items.length&&!fl.length){msub=null;sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in any quiz will show up here, grouped by subject.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
+  const subs=Object.keys(SUBJ).filter(k=>items.some(x=>x.s===k));if(fl.length)subs.unshift("FLAG");
   if(msub&&!subs.includes(msub))msub=null;
-  const box=x=>{const ok=!!st.last[x.id];return `<button class="mb ${ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${ok?"Now correct":"Still wrong"}: review this ${x.s} question"><span class="mi">${ok?ICON.ok:ICON.no}</span><span class="mt"><span class="mq" data-q="${x.id}"></span></span></button>`};
-  const chips=subs.map(k=>{const it=items.filter(x=>x.s===k),w=it.filter(x=>!st.last[x.id]).length;
+  const box=x=>{const tried=x.id in st.last,ok=!!st.last[x.id];return `<button class="mb ${!tried?"is-new":ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${!tried?"Not tried yet":ok?"Now correct":"Still wrong"}: review this ${x.s} question"><span class="mi">${!tried?FLAGSVG:ok?ICON.ok:ICON.no}</span><span class="mt"><span class="mq" data-q="${x.id}"></span></span></button>`};
+  const chips=subs.map(k=>{if(k==="FLAG")return `<button class="sc" data-ms="FLAG" aria-pressed="${msub==="FLAG"}">Flagged<span class="bd bd-ok">${fl.length}</span></button>`;
+    const it=items.filter(x=>x.s===k),w=it.filter(x=>!st.last[x.id]).length;
     return `<button class="sc" data-ms="${k}" aria-pressed="${msub===k}" title="${SUBJ[k]}">${k}<span class="bd ${w?"":"bd-ok"}">${w?w:ICON.ok}</span></button>`}).join("");
   let sec=`<p class="mhint">Pick a subject above to see its items.</p>`;
-  if(msub){const it=items.filter(x=>x.s===msub),w=it.filter(x=>!st.last[x.id]).length;
+  if(msub==="FLAG"){sec=`<section class="ms"><div class="msh"><div><b>Flagged questions</b><p>Questions you bookmarked. Tap the flag on a question to remove it.</p></div><button class="btn" data-rva="FLAG">Review flagged (${fl.length})</button></div><div class="mgrid">${fl.map(box).join("")}</div></section>`}
+  else if(msub){const it=items.filter(x=>x.s===msub),w=it.filter(x=>!st.last[x.id]).length;
     sec=`<section class="ms"><div class="msh"><div><b>${SUBJ[msub]}</b><p>${w} still wrong · ${it.length-w} now correct. Tap a box to review it.</p></div><button class="btn" data-rva="${msub}">Review ${msub} (${w||it.length})</button></div><div class="mgrid">${it.map(box).join("")}</div></section>`}
-  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>${todo.length} still wrong · ${done} now correct across ${subs.length} subject${subs.length>1?"s":""}.</p></div>
-   <div class="row"><button class="btn alt" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>
+  const ns=subs.filter(k=>k!=="FLAG").length;
+  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>${items.length?`${todo.length} still wrong · ${done} now correct across ${ns} subject${ns>1?"s":""}.`:"No misses right now."}</p></div>
+   <div class="row">${items.length?`<button class="btn alt" data-go="rvall">Review all ${todo.length||items.length}</button>`:""}${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>
    <div class="scrow" role="group" aria-label="Subjects with misses">${chips}</div>`+sec;
   sheet.querySelectorAll(".mq").forEach(el=>el.textContent=Q[+el.dataset.q].q);
 }
@@ -331,13 +426,16 @@ function review(ids){list=ids.map(id=>Q.find(x=>x.id===id));i=0;picked=null;scor
 function head(){const pct=list.length?Math.round(i/list.length*100):0;
   return `<div class="bar"><i style="width:${pct}%"></i></div>`}
 function render(){
+  if(mode==="mock")return mk.run?renderMock():mockHome();
+  const rv=mode==="missed"||mode==="due";
   sheet.classList.toggle("fixed",i<list.length&&list.length>0);document.body.classList.toggle("cv",sheet.classList.contains("fixed"));if(!busy)requestAnimationFrame(()=>room());
   if(!list.length){sheet.innerHTML=`<div class="end"><h2>${mode==="missed"?"No misses to review":"Nothing here yet"}</h2><p>${mode==="missed"?"Questions you miss in Quiz mode will collect here.":"Pick another subject."}</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
   if(i>=list.length){
     if(mode==="cards"){sheet.innerHTML=`<div class="end"><div class="big">${list.length}</div><h2>cards done</h2><p>Nice work. Shuffle and go again, or test yourself.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Shuffle again</button><button class="btn alt" data-go="quiz">Take the quiz</button></div></div>`;return}
     if(mode==="missed"&&list.length===1){board();return}
+    if(mode==="due"&&!list.length){today();return}
     const p=Math.round(score/list.length*100);
-    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div></div>`;return}
+    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="due"?`<button class="btn" data-go="today">Back to Today</button>`:mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div>${loveNote()}</div>`;fillLove();return}
   if(mode==="cards"){const c=list[i];
     sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
     <div class="card${flip?" f":""}" id="card" role="button" tabindex="0" aria-label="Flip card"><div class="inner"><div class="face"><h3></h3></div><div class="face back"><p></p></div></div></div>
@@ -345,22 +443,25 @@ function render(){
     <div class="nav"><button class="btn alt" data-go="prev" ${i?"":"disabled"}>Previous</button><div class="row"><button class="btn alt" data-go="later">Again later</button><button class="btn" data-go="next">Got it</button></div></div>`;
     sheet.querySelector("h3").textContent=c.f;sheet.querySelector(".back p").textContent=c.b;return}
   const q=list[i];
-  sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="cnt">${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span></div>
+  sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="mr"><span class="cnt">${rv?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span>${flagBtn(q.id)}</span></div>
    <p class="q"></p><div class="ch">${(perm=shuf(q.c.map((_,k)=>k))).map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
-   <div class="ex"><strong></strong><span></span></div></div>
-   <div class="nav"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><span class="hint tch" style="margin:0">Swipe left for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
+   <div class="ex"><strong></strong><span></span><p class="mynote"></p>
+     <div class="exa"><button class="mini" data-guess>I guessed</button><button class="mini" data-note>${st.notes[q.id]?"Edit my note":"Add a note"}</button></div>
+     <div class="ned" hidden><textarea aria-label="My note for this question" placeholder="e.g. remember: tracing = completeness"></textarea><div class="row"><button class="mini" data-nsave>Save note</button><button class="mini" data-ncancel>Cancel</button></div></div></div></div>
+   <div class="nav"><button class="mini cb" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><span class="hint tch" style="margin:0">Swipe left for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
   sheet.querySelector(".q").textContent=q.q;
   sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
 }
 function answer(k){
   if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=perm[k]===q.a,shown=perm.indexOf(q.a);
-  st.last[q.id]=ok;if(ok)score++;else if(!st.missed.includes(q.id))st.missed.push(q.id);
-  save();
+  if(ok)score++;record(q,ok);
   sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===shown)b.classList.add("ok");else if(j===k)b.classList.add("no")});
   const ex=sheet.querySelector(".ex");ex.classList.add("show");
   ex.querySelector("strong").textContent=ok?"Correct.":"Not quite. Answer: "+"ABCD"[shown];
   ex.querySelector("span").textContent=q.e;
-  sheet.querySelector(".cnt").textContent=`${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}`;
+  sheet.querySelector(".cnt").textContent=`${mode==="missed"||mode==="due"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}`;
+  sheet.querySelector(".mynote").textContent=st.notes[q.id]?"My note: "+st.notes[q.id]:"";
+  if(!ok)sheet.querySelector("[data-guess]").remove();
   const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});requestAnimationFrame(fitAnswer);
   prog();
 }
@@ -426,8 +527,108 @@ function go(a){
   else if(a==="prev")turn(()=>{i=Math.max(0,i-1);flip=false});
   else if(a==="later")turn(()=>{list.push(list[i]);i++;flip=false});
   else if(a==="again")start();
+  else if(a==="mnext")turn(()=>{i=Math.min(mk.list.length-1,i+1)});
+  else if(a==="mprev")turn(()=>{i=Math.max(0,i-1)});
   else{mode=a;start()}
 }
+const FLAGSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="currentColor"/></svg>',FLAGO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+function flagBtn(id){const on=st.flags.includes(id);return `<button class="flag" data-flag="${id}" aria-pressed="${on}" aria-label="${on?"Remove flag":"Flag this question"}">${on?FLAGSVG:FLAGO}</button>`}
+function topicStats(k){const m={};Q.filter(x=>!k||x.s===k).forEach(x=>{const t=m[x.s+"|"+x.t]=m[x.s+"|"+x.t]||{s:x.s,t:x.t,n:0,c:0,tried:0,ids:[]};t.n++;t.ids.push(x.id);if(x.id in st.last){t.tried++;if(st.last[x.id])t.c++}});return Object.values(m)}
+function topicRows(k){return `<div style="width:100%">${topicStats(k).map(t=>`<div class="wk"><b style="font-family:inherit;font-weight:600">${t.t}</b><span>${t.tried?`${t.c}/${t.n} correct`:"not tried"}</span></div>`).join("")}</div>`}
+function weakTopics(){return topicStats().filter(t=>t.tried&&t.c<t.n).sort((a,b)=>a.c/a.n-b.c/b.n||b.tried-a.tried).slice(0,4)}
+
+// ---- Today ----
+function streak(){let n=0,d=TODAY();if((st.days[nstr(d)]||0)<st.goal)d--;while((st.days[nstr(d)]||0)>=st.goal){n++;d--}return n}
+function today(){
+  plain();list=[];i=0;
+  const T=TODAY(),done=st.days[nstr(T)]||0,g=st.goal,due=dueIds(),left=st.exam?dnum(st.exam)-T:null,wt=weakTopics(),sk=streak();
+  const start=T-((new Date().getDay()+6)%7)-49;let cells="";
+  for(let d=start;d<=T;d++){const c=st.days[nstr(d)]||0;cells+=`<i class="${c>=g?"l2":c?"l1":""}${d===T?" now":""}" title="${nstr(d)}: ${c} answered"></i>`}
+  sheet.innerHTML=`<div class="mh"><div><h2>Today</h2><p>${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</p></div></div>
+  <div class="tg">
+   <section class="tc"><h3>Board exam countdown</h3>${left===null?`<p>Set your exam date to see how many days you have left.</p>`:left>=0?`<div class="big">${left}</div><p>day${left===1?"":"s"} until ${new Date(st.exam+"T00:00").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</p>`:`<p>Your exam date has passed. Set the next one below.</p>`}
+     <div class="tin"><input type="date" id="exd" value="${st.exam}" aria-label="Exam date"><button class="mini" data-go="exsave">Save date</button></div></section>
+   <section class="tc"><h3>Daily goal</h3><div class="big">${done}<span style="font-size:.45em;color:var(--mute)"> / ${g}</span></div>
+     <div class="bar" style="margin:8px 0 0"><i style="width:${Math.min(100,Math.round(done/g*100))}%"></i></div>
+     <p>${done>=g?"Goal reached for today. Well done.":`${g-done} more question${g-done===1?"":"s"} to reach today's goal.`}</p>
+     <div class="tin"><label for="gin">Questions a day</label><input type="number" id="gin" min="5" max="300" step="5" value="${g}"><button class="mini" data-go="gsave">Save</button></div></section>
+   <section class="tc"><h3>Due for review</h3><div class="big">${due.length}</div>
+     <p>${due.length?"Questions you missed are back for another try. Spaced out over 1, 3, 7, 14 and 30 days.":"Nothing due today. Missed questions come back here on a schedule."}</p>
+     ${due.length?`<div class="tin"><button class="btn" data-go="duego">Review due (${due.length})</button></div>`:""}</section>
+   <section class="tc"><h3>Streak</h3><div class="big">${sk}</div><p>day${sk===1?"":"s"} in a row meeting your goal</p>
+     <div class="cal" aria-label="Last 8 weeks of practice">${cells}</div>
+     <div class="lgd"><span><i style="background:var(--g2)"></i>none</span><span><i class="l1" style="background:light-dark(#8fc4ae,#2f6b58)"></i>some</span><span><i style="background:light-dark(#0f5c4a,#4fb894)"></i>goal met</span></div></section>
+   <section class="tc"><h3>Weakest topics</h3>${wt.length?wt.map((t,n)=>`<div class="wk"><div><b>${t.t}</b><br><span>${t.s} · ${t.c}/${t.n} correct</span></div><button class="mini" data-topic="${n}">Practice</button></div>`).join(""):`<p>Answer a few questions and your weakest topics will show up here.</p>`}</section>
+  </div>`;
+  today.wt=wt;
+}
+
+// ---- Mock exam ----
+const SEC_PER_ITEM=3*3600/70;
+const mk={run:false,list:[],ans:[],perms:[],end:0,t0:0,tick:0,res:null,sub:false};
+const fmt=s=>{s=Math.max(0,Math.round(s));const hh=s/3600|0,mm=(s%3600)/60|0,ss=s%60;return (hh?hh+":"+pad(mm):mm)+":"+pad(ss)};
+function mockHome(){
+  plain();list=[];
+  if(mk.res)return mockResults();
+  const pool=Q.filter(inSub),secs=pool.length*SEC_PER_ITEM,label=subj==="ALL"?"All six subjects":SUBJ[subj];
+  sheet.innerHTML=`<div class="mh"><div><h2>Mock exam</h2><p>Board conditions: timed, no explanations until you submit.</p></div></div>
+   <div class="tc"><h3>${label}</h3><p>${pool.length} questions · ${fmt(secs)} time limit, the real board's pace of 3 hours per 70 items.</p>
+   <p>Pick a subject above, or All for a mini full-board run. Passing: 75% average and no subject below 65%.</p>
+   <div class="tin"><button class="btn" data-go="mstart">Start mock exam</button></div></div>
+   ${st.mocks.length?`<div class="hist"><h3>Past attempts</h3>${st.mocks.slice(0,6).map(m=>`<div class="wk"><span>${m.d} · ${m.s}</span><span class="${m.ok?"pass":"fail"}">${m.c}/${m.n} · ${m.p}% ${m.ok?"passed":"below passing"}</span></div>`).join("")}</div>`:""}`;
+}
+function mockStart(){
+  const pool=shuf(Q.filter(inSub));
+  Object.assign(mk,{run:true,list:pool,ans:pool.map(()=>null),perms:pool.map(q=>shuf(q.c.map((_,k)=>k))),t0:Date.now(),end:Date.now()+pool.length*SEC_PER_ITEM*1000,res:null,sub:false,label:subj==="ALL"?"All subjects":subj});
+  i=0;$("#subs").hidden=true;clearInterval(mk.tick);mk.tick=setInterval(mockTick,1000);render();
+  const r=sheet.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)recenter();
+}
+function mockTick(){const left=(mk.end-Date.now())/1000,el=sheet.querySelector(".tmr");if(el){el.textContent=fmt(left)+" left";el.classList.toggle("low",left<300)}if(left<=0)mockFinish()}
+function renderMock(){
+  const q=mk.list[i];perm=mk.perms[i];const sel=mk.ans[i],last=i===mk.list.length-1,un=mk.ans.filter(a=>a===null).length;
+  sheet.classList.add("fixed");document.body.classList.add("cv");if(!busy)requestAnimationFrame(()=>room());
+  sheet.innerHTML=`<div class="body"><div class="bar"><i style="width:${Math.round((mk.list.length-un)/mk.list.length*100)}%"></i></div>
+   <div class="meta"><span><span class="tag">${q.s}</span> Item ${i+1} of ${mk.list.length}</span><span class="tmr">${fmt((mk.end-Date.now())/1000)} left</span></div>
+   <p class="q"></p><div class="ch">${perm.map((c,k)=>`<button data-mk="${k}" class="${sel===c?"sel":""}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div></div>
+   <div class="nav"><div class="row"><button class="mini cb" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="btn alt" data-go="mprev" ${i?"":"disabled"}>Previous</button></div><div class="row"><button class="btn alt" data-go="msubmit">${mk.sub?`Submit with ${un} unanswered?`:"Submit"}</button>${last?"":`<button class="btn" data-go="mnext">Next</button>`}</div></div>`;
+  sheet.querySelector(".q").textContent=q.q;sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
+}
+function mockPick(k){mk.ans[i]=perm[k];sheet.querySelectorAll(".ch button").forEach((b,j)=>b.classList.toggle("sel",j===k));
+  const un=mk.ans.filter(a=>a===null).length;sheet.querySelector(".bar i").style.width=Math.round((mk.list.length-un)/mk.list.length*100)+"%"}
+function mockFinish(){
+  if(!mk.run)return;clearInterval(mk.tick);mk.run=false;
+  const used=Math.min((Date.now()-mk.t0)/1000,mk.list.length*SEC_PER_ITEM),by={};
+  const rows=mk.list.map((q,n)=>{const ok=mk.ans[n]===q.a;record(q,ok);const b=by[q.s]=by[q.s]||{n:0,c:0};b.n++;if(ok)b.c++;return {q,ok,a:mk.ans[n]}});
+  const c=rows.filter(r=>r.ok).length,subs=Object.keys(by),pcts=subs.map(k=>by[k].c/by[k].n*100),avg=pcts.reduce((a,b)=>a+b,0)/pcts.length;
+  const ok=avg>=75&&pcts.every(p=>p>=65);
+  mk.res={rows,by,c,n:rows.length,avg,ok,used};
+  st.mocks.unshift({d:nstr(TODAY()),s:mk.label,n:rows.length,c,p:Math.round(avg),ok});st.mocks=st.mocks.slice(0,20);save();
+  if(mode==="mock"){$("#subs").hidden=false;turn(()=>{})}
+}
+function mockResults(){
+  plain();const r=mk.res;
+  sheet.innerHTML=`<div class="end" style="padding-bottom:10px"><div class="big">${r.c}/${r.n}</div><h2 class="${r.ok?"pass":"fail"}">${r.ok?"Passed, by board rules":"Below passing this time"}</h2>
+   <p>Average ${Math.round(r.avg)}% · time used ${fmt(r.used)}. Passing is 75% average with no subject below 65%.</p></div>
+   <table class="mres"><thead><tr><th>Subject</th><th>Score</th><th>%</th></tr></thead><tbody>${Object.keys(r.by).map(k=>{const b=r.by[k],p=Math.round(b.c/b.n*100);return `<tr><td>${k}</td><td>${b.c}/${b.n}</td><td class="${p>=65?"":"fail"}">${p}%</td></tr>`}).join("")}</tbody></table>
+   <div class="row" style="justify-content:center"><button class="btn" data-go="mnew">New mock exam</button><button class="btn alt" data-go="missed">Review my misses</button></div>
+   ${loveNote()}
+   <h3 style="margin-top:22px">Your answers</h3>
+   ${r.rows.map((x,n)=>`<details class="ans ${x.ok?"ok":"no"}"><summary><span class="mi">${x.ok?ICON.ok:ICON.no}</span><span data-aq="${n}"></span></summary><div><p><b>Your answer:</b> <span data-ay="${n}"></span></p><p><b>Correct:</b> <span data-ac="${n}"></span></p><p data-ae="${n}"></p></div></details>`).join("")}`;
+  r.rows.forEach((x,n)=>{sheet.querySelector(`[data-aq="${n}"]`).textContent=x.q.s+" · "+x.q.q;sheet.querySelector(`[data-ay="${n}"]`).textContent=x.a===null?"No answer":x.q.c[x.a];
+    sheet.querySelector(`[data-ac="${n}"]`).textContent=x.q.c[x.q.a];sheet.querySelector(`[data-ae="${n}"]`).textContent=x.q.e});
+  fillLove();
+}
+
+// ---- Reference ----
+function reference(){
+  plain();list=[];
+  const items=F.filter(inSub);
+  sheet.innerHTML=`<div class="mh"><div><h2>Reference</h2><p>${subj==="ALL"?"Formulas, rules and tables for all subjects.":SUBJ[subj]+": formulas, rules and tables."} Pick a subject above to narrow it down.</p></div></div>
+   <input class="rsearch" type="search" id="rq" placeholder="Search, e.g. VAT, EOQ, goodwill" aria-label="Search reference">
+   <div id="rlist">${items.map(c=>`<section class="rsec" data-r="${c.id}"><h3><span class="tag">${c.s}</span> <span data-rt></span></h3><p data-rb></p></section>`).join("")}</div>`;
+  sheet.querySelectorAll(".rsec").forEach(el=>{const c=F[+el.dataset.r];el.querySelector("[data-rt]").textContent=c.f;el.querySelector("[data-rb]").textContent=c.b});
+}
+
 function prog(){
   const all=Q.length,allOk=Q.filter(x=>st.last[x.id]===true).length;
   $("#ptot").innerHTML=`<b>${allOk}/${all}</b><span>correct overall · ${Math.round(allOk/all*100)}%</span>`;
@@ -436,9 +637,9 @@ function prog(){
     const mw=missItems(k).length;
     return `<div class="pr" data-open="${k}" role="button" tabindex="0" aria-expanded="false"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
       <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}
-      <div class="pa"><button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button>${mw?`<button class="btn alt" data-act="miss:${k}">Review ${k} misses (${mw})</button>`:""}</div></div>`}).join("");
+      <div class="pa">${topicRows(k)}<button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button>${mw?`<button class="btn alt" data-act="miss:${k}">Review ${k} misses (${mw})</button>`:""}</div></div>`}).join("");
 }
-function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>delete st.last[id]);st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
+function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>{delete st.last[id];delete st.srs[id]});st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,#card,[data-open]");if(!b)return;
   if(b.dataset.s){subj=b.dataset.s;st.subj=subj;save();start()}
@@ -452,7 +653,22 @@ document.addEventListener("click",e=>{
     const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
   else if(b.dataset.open){const was=b.classList.contains("open");document.querySelectorAll(".pr.open").forEach(x=>x.classList.remove("open"));if(!was)b.classList.add("open");b.setAttribute("aria-expanded",!was)}
   else if(b.dataset.go==="rvclear"){st.missed=st.missed.filter(id=>!st.last[id]);save();board();prog()}
+  else if("calc" in b.dataset)toggleCalc(cal.hidden);
   else if(b.dataset.k)answer(+b.dataset.k);
+  else if(b.dataset.mk)mockPick(+b.dataset.mk);
+  else if(b.dataset.flag){const id=+b.dataset.flag,on=st.flags.includes(id);st.flags=on?st.flags.filter(x=>x!==id):[...st.flags,id];save();b.outerHTML=flagBtn(id)}
+  else if("guess" in b.dataset){const q=list[i];st.last[q.id]=false;if(!st.missed.includes(q.id))st.missed.push(q.id);st.srs[q.id]={step:0,due:TODAY()+1};save();b.disabled=true;b.textContent="Marked as a guess · back tomorrow";prog()}
+  else if("note" in b.dataset){const ned=sheet.querySelector(".ned");ned.hidden=false;const ta=ned.querySelector("textarea");ta.value=st.notes[list[i].id]||"";ta.focus({preventScroll:true});requestAnimationFrame(fitAnswer)}
+  else if("ncancel" in b.dataset){sheet.querySelector(".ned").hidden=true}
+  else if("nsave" in b.dataset){const q=list[i],v=sheet.querySelector(".ned textarea").value.trim();if(v)st.notes[q.id]=v;else delete st.notes[q.id];save();
+    sheet.querySelector(".ned").hidden=true;sheet.querySelector(".mynote").textContent=v?"My note: "+v:"";sheet.querySelector("[data-note]").textContent=v?"Edit my note":"Add a note"}
+  else if(b.dataset.topic){const t=today.wt[+b.dataset.topic];mode="topic";start();list=shuf(t.ids.map(id=>Q[id]));i=0;render();const r=sheet.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)recenter()}
+  else if(b.dataset.go==="duego"){mode="due";start();review(shuf(dueIds()))}
+  else if(b.dataset.go==="exsave"){const v=$("#exd").value;st.exam=v||"";save();today()}
+  else if(b.dataset.go==="gsave"){const v=Math.round(+$("#gin").value);if(v>=1&&v<=500){st.goal=v;save()}today()}
+  else if(b.dataset.go==="mstart")mockStart();
+  else if(b.dataset.go==="mnew"){mk.res=null;mockHome()}
+  else if(b.dataset.go==="msubmit"){const un=mk.ans.filter(a=>a===null).length;if(un&&!mk.sub){mk.sub=true;b.textContent=`Submit with ${un} unanswered?`}else mockFinish()}
   else if(b.dataset.go)go(b.dataset.go);
   else if(b.id==="card"){flip=!flip;b.classList.toggle("f",flip)}
   else if(b.dataset.rs){if(b.dataset.c)resetSubj(b.dataset.rs);else{document.querySelectorAll(".sr[data-c]").forEach(x=>{delete x.dataset.c;x.textContent="Reset"});b.dataset.c=1;b.textContent="Tap to confirm"}}
@@ -460,8 +676,10 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.open){e.preventDefault();e.target.click();return}
-  if(e.target.closest&&e.target.closest("#subs,.modes"))return;
-  if(mode!=="cards"&&/^[1-4]$/.test(e.key)){const k=+e.key-1;if(list[i]&&k<list[i].c.length)answer(k)}
+  if(calcOpen()&&!(e.target.closest&&e.target.closest("input,textarea"))&&calcKey(e))return;
+  if(e.target.closest&&e.target.closest("#subs,.modes,input,textarea,#calc"))return;
+  if(mode==="mock"&&mk.run){if(/^[1-4]$/.test(e.key))mockPick(+e.key-1);else if(e.key==="ArrowRight"||e.key==="Enter")go("mnext");else if(e.key==="ArrowLeft")go("mprev");return}
+  if(mode!=="cards"&&/^[1-4]$/.test(e.key)){const k=+e.key-1;if(list[i]&&list[i].c&&k<list[i].c.length)answer(k)}
   else if(e.key==="Enter"&&mode!=="cards"&&picked!==null){e.preventDefault();go("next")}
   else if(mode==="cards"&&(e.key===" "||e.key==="Enter")&&document.getElementById("card")){e.preventDefault();flip=!flip;document.getElementById("card").classList.toggle("f",flip)}
   else if(mode==="cards"&&e.key==="ArrowRight"&&i<list.length)go("next");
@@ -471,7 +689,8 @@ document.addEventListener("keydown",e=>{
 let sx=null,sy=0;
 sheet.addEventListener("touchstart",e=>{if(!sheet.classList.contains("fixed"))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 sheet.addEventListener("touchend",e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
-  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||i>=list.length)return;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||(i>=list.length&&!(mode==="mock"&&mk.run)))return;
+  if(mode==="mock"&&mk.run){dx<0?go("mnext"):go("mprev");return}
   if(mode==="cards"){dx<0?go("next"):go("prev")}
   else if(dx<0&&picked!==null)go("next");},{passive:true});
 let dp=null;const ib=$("#inst");
@@ -488,6 +707,30 @@ function paintTheme(){const d=curTheme()==="dark";$("#theme").innerHTML=(d?SUN:M
 $("#theme").addEventListener("click",()=>{const t=curTheme()==="dark"?"light":"dark";root.dataset.theme=t;try{localStorage.setItem("cpale-theme",t)}catch(e){}paintTheme()});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",paintTheme);
 paintTheme();
+// reference search
+sheet.addEventListener("input",e=>{if(e.target.id!=="rq")return;const v=e.target.value.toLowerCase().trim();
+  sheet.querySelectorAll(".rsec").forEach(el=>{el.hidden=!!v&&!el.textContent.toLowerCase().includes(v)})});
+// calculator
+const CK=["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","⌫","="];
+let cx="";const cal=$("#calc"),cout=$("#cout"),cexp=$("#cexpr");
+cal.querySelector(".ckeys").innerHTML=CK.map(k=>`<button data-ck="${k}" class="${"÷×−+".includes(k)?"op":k==="="?"eq":""}">${k}</button>`).join("");
+const calcOpen=()=>!cal.hidden;
+function calcEval(s){const t=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");if(!/^[0-9+\-*/().\s]*$/.test(t)||!t.trim())return null;
+  try{const v=Function("return ("+t+")")();return Number.isFinite(v)?+v.toPrecision(12):null}catch(e){return null}}
+function calcShow(){cexp.textContent=cx;const v=calcEval(cx);cout.textContent=v===null?(cx?cout.textContent:"0"):v.toLocaleString(undefined,{maximumFractionDigits:10})}
+function calcPress(k){if(k==="C")cx="";else if(k==="⌫")cx=cx.slice(0,-1);else if(k==="="){const v=calcEval(cx);if(v!==null){cx=String(v);cexp.textContent="";cout.textContent=v.toLocaleString(undefined,{maximumFractionDigits:10});return}}else cx+=k;calcShow()}
+function calcKey(e){const m={"*":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Backspace":"⌫","Escape":"ESC",".":".","(":"(",")":")"};
+  const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];if(!k)return false;e.preventDefault();if(k==="ESC")toggleCalc(false);else calcPress(k);return true}
+function toggleCalc(o){cal.hidden=!o;document.querySelectorAll("[data-calc]").forEach(x=>x.setAttribute("aria-expanded",o))}
+cal.addEventListener("click",e=>{const b=e.target.closest("[data-ck]");if(b)calcPress(b.dataset.ck)});
+// progress transfer
+$("#xcopy").addEventListener("click",async()=>{const code="CPALE1:"+btoa(unescape(encodeURIComponent(JSON.stringify(st))));const o=$("#xout");o.value=code;o.hidden=false;
+  try{await navigator.clipboard.writeText(code);$("#xmsg").textContent="Copied. Paste it on the other device."}catch(e){o.select();$("#xmsg").textContent="Select the code above and copy it."}});
+$("#xload").addEventListener("click",()=>{const b=$("#xload"),v=$("#xin").value.trim();let o=null;
+  try{if(v.startsWith("CPALE1:"))o=JSON.parse(decodeURIComponent(escape(atob(v.slice(7)))))}catch(e){}
+  if(!o||typeof o!=="object"){$("#xmsg").textContent="That code doesn't look right. Copy it again from the other device.";return}
+  if(!b.dataset.c){b.dataset.c=1;b.textContent="Replace progress on this device?";return}
+  delete b.dataset.c;b.textContent="Load this code";Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,fill(o));save();$("#xin").value="";$("#xmsg").textContent="Progress loaded.";prog()});
 start();room();prog();
 }
 </script>

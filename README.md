@@ -2,10 +2,14 @@
 
 Practice questions and flashcards for the Philippine CPA Licensure Examination, covering FAR, AFAR, Auditing, Management Services, RFBT and Taxation.
 
-- **Quiz mode** with explanations and a score
+- **Today**: exam countdown, daily goal, streak calendar, questions due for review, weakest topics
+- **Quiz** with shuffled choices, explanations, flags, personal notes and an "I guessed" button
 - **Flashcards** for formulas, rules and tax tables
-- **Review my misses** collects every question answered wrong
-- **Progress** per subject, saved on the device
+- **Mock exam** timed at the board's pace (3 hours per 70 items), scored with the 75% / 65% passing rule
+- **Spaced repetition**: missed questions come back after 1, 3, 7, 14 and 30 days
+- **Review my misses** grouped by subject, plus flagged questions
+- **Progress** per subject and topic, with per-subject reset and a code to move progress between devices
+- **Reference** sheets with search, and a built-in calculator
 - Works **offline** once opened, and installs like an app on phones, tablets and laptops
 
 ## Open it
@@ -24,6 +28,6 @@ After installing, it opens in its own window with no browser bars and works with
 
 ## Updating
 
-Edit `index.html`, bump `VERSION` and add a line to `LOG` at the top of the script, then commit and push. Installed copies pick up the change the next time they're opened with internet. If you change the list of files, also update `CACHE` in `sw.js` to the new version.
+Edit `index.html`, bump `VERSION` at the top of the script, then commit and push. Installed copies pick up the change the next time they're opened with internet. If you change the list of files, also update `CACHE` in `sw.js` to the new version.
 
 > Tax rates follow TRAIN (2023 onward schedule) and CREATE. Always cross-check with current review materials and the BOA syllabus.
