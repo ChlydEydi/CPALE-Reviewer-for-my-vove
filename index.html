@@ -45,6 +45,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:520px){#theme{width:44px;padding:0;justify-content:center}#theme span{display:none}}
 .ver{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:#cfe8dd;border:1px solid #ffffff44;border-radius:6px;padding:1px 8px}
 .top h1{font-size:clamp(32px,5vw,46px);font-weight:800}
+.vv{color:#ffe3a3;background:linear-gradient(transparent 62%,#f2c46d66 62%,#f2c46d66 92%,transparent 92%);padding:0 .08em;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .top p{margin:6px 0 18px;color:#cfe8dd;max-width:60ch}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600}
@@ -53,7 +54,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .modes .chip{border-radius:10px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip ib" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
+  <div class="tt"><div><h1>CPALE Reviewer for my <span class="vv">Vove</span></h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip ib" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
   <p>Practice questions, flashcards, mock exams and a daily plan for all six board subjects.</p>
   <div class="row" id="subs" role="group" aria-label="Subject"></div>
   <div class="row modes" role="group" aria-label="Mode">
@@ -240,7 +241,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
 </style>
 <script>
 {
-const VERSION="2.1.1",UPDATED="Dec 3, 2026";
+const VERSION="2.1.2",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -369,7 +370,7 @@ function record(q,ok){
   const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();
 }
 function loveNote(good){const L=NOTES[good?"good":"tough"];if(!L.length)return "";return `<p class="lovenote" data-love="${good?"good":"tough"}:${Math.random()*L.length|0}"></p>`}
-function fillLove(){const el=sheet.querySelector("[data-love]");if(el){const[k,n]=el.dataset.love.split(":");el.textContent=NOTES[k][+n];const b=document.createElement("b");b.textContent="from Chlyde";el.append(b)}}
+function fillLove(){const el=sheet.querySelector("[data-love]");if(el){const[k,n]=el.dataset.love.split(":");el.textContent=NOTES[k][+n];const b=document.createElement("b");const SIG=["Chlyde","Vove","Hun","Eydi"];b.textContent="from "+SIG[Math.random()*SIG.length|0];el.append(b)}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 let subj=st.subj||"ALL",mode="today",list=[],i=0,picked=null,score=0,flip=false,perm=[];
