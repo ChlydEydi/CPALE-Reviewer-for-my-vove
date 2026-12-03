@@ -54,6 +54,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
     <button class="chip" data-m="quiz" aria-pressed="true">Quiz</button>
     <button class="chip" data-m="cards" aria-pressed="false">Flashcards</button>
     <button class="chip" data-m="missed" aria-pressed="false">Review my misses</button>
+    <button class="chip" data-m="progress" aria-pressed="false">Progress</button>
   </div>
 </div></header>
 
@@ -80,11 +81,11 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{opacity:.4;cursor:default}
 .bar{height:6px;border-radius:3px;background:var(--g2);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
-.card{perspective:1200px;min-height:260px;cursor:pointer;margin-top:4px}
-.inner{position:relative;min-height:260px;transition:transform .5s;transform-style:preserve-3d}
+.card{perspective:1200px;cursor:pointer;margin-top:4px}
+.inner{display:grid;min-height:260px;transition:transform .5s;transform-style:preserve-3d}
 .card.f .inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);
- display:flex;flex-direction:column;justify-content:center;padding:22px;overflow:auto}
+.face{grid-area:1/1;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow-wrap:anywhere;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);
+ display:flex;flex-direction:column;justify-content:center;padding:22px}
 .face.back{transform:rotateY(180deg);background:var(--g2)}
 .face h3{font-size:clamp(22px,3vw,30px);text-align:center}
 .face p{margin:0;white-space:pre-line}
@@ -97,34 +98,37 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 <main class="sheetband"><div class="wrap">
   <section class="sheet" id="sheet" aria-live="polite"></section>
+  <section class="sheet prog" id="pview" hidden>
+    <h2>Your progress</h2>
+    <p class="sub">Accuracy per subject, saved on this device.</p>
+    <div id="prog"></div>
+    <button class="btn alt reset" id="reset">Reset progress</button>
+    <details class="log"><summary>What's new · <span id="ver2"></span></summary><div id="log"></div></details>
+  </section>
   <p class="note">Based on PFRS, PSA, the Revised Corporation Code, the Civil Code, and TRAIN/CREATE tax rates (2023 onward). Cross-check rates with your review center's handouts and the latest BOA syllabus.</p>
 </div></main>
 
 <style>
-.prog{padding:36px max(5vw,16px) calc(56px + env(safe-area-inset-bottom))}
+.prog{background-image:none}
 .prog h2{font-size:32px;margin-bottom:6px}
-.prog>div>p{color:var(--mute);margin:0 0 18px}
-.pr{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.prog .sub{color:var(--mute);margin:0 0 12px}
+.sheetband{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.pr{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pr b{font-family:Archivo,sans-serif}.pr span{text-align:right;color:var(--mute);font-size:15px;white-space:nowrap}
 .pm{height:12px;border-radius:6px;background:var(--g2);overflow:hidden}.pm i{display:block;height:100%;background:var(--g)}
 .pr small{grid-column:2/4;color:var(--mute);font-size:14px;margin-top:-6px}
 .reset{margin-top:16px}
 .log{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
-.log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:.35em}
 .log h3{font-size:16px;margin:14px 0 4px}.log ul{margin:0;padding-left:20px;color:var(--mute)}
 </style>
-<section class="prog"><div class="wrap">
-  <h2>Your progress</h2>
-  <p>Accuracy per subject, saved on this device.</p>
-  <div id="prog"></div>
-  <button class="btn alt reset" id="reset">Reset progress</button>
-  <details class="log"><summary>What's new · <span id="ver2"></span></summary><div id="log"></div></details>
-</div></section>
 
 <script>
 {
-const VERSION="1.1.0",UPDATED="Dec 3, 2026";
+const VERSION="1.2.0",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.2.0","Dec 3, 2026",["Progress moved to its own tab","Long flashcard answers now fit inside the card","The page no longer jumps after answering or moving to the next item"]],
  ["1.1.0","Dec 3, 2026",["New title: CPALE Reviewer for my Vove","Version number and this update log"]],
  ["1.0.1","Dec 3, 2026",["Interest income tax updated to CMEPA rules (20% on all deposits from July 2025)","Clearer choices in the One Person Corporation question","Score screen shows the full passing rule (75% average, no subject below 65%)"]],
  ["1.0.0","Dec 3, 2026",["First release: 48 practice questions and 36 flashcards across FAR, AFAR, AUD, MS, RFBT and TAX","Installable app that works offline"]]
@@ -240,6 +244,10 @@ $("#subs").innerHTML=["ALL",...Object.keys(SUBJ)].map(k=>`<button class="chip" d
 
 function start(){
   i=0;picked=null;score=0;flip=false;
+  const pv=mode==="progress";
+  sheet.hidden=pv;$("#pview").hidden=!pv;$(".note").hidden=pv;$("#subs").hidden=pv;
+  document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  if(pv){prog();return}
   if(mode==="quiz")list=shuf(Q.filter(inSub));
   else if(mode==="missed")list=shuf(Q.filter(x=>st.missed.includes(x.id)&&inSub(x)));
   else list=shuf(F.filter(inSub));
@@ -279,13 +287,14 @@ function answer(k){
   ex.querySelector("strong").textContent=ok?"Correct.":"Not quite. Answer: "+"ABCD"[q.a];
   ex.querySelector("span").textContent=q.e;
   sheet.querySelector(".meta span:last-child").textContent=`${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}`;
-  const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus();
+  const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});
   prog();
 }
+function toTop(){const r=sheet.getBoundingClientRect();if(r.top<0)sheet.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
 function go(a){
-  if(a==="next"){i++;picked=null;flip=false;render()}
-  else if(a==="prev"){i=Math.max(0,i-1);flip=false;render()}
-  else if(a==="later"){list.push(list[i]);i++;flip=false;render()}
+  if(a==="next"){i++;picked=null;flip=false;render();toTop()}
+  else if(a==="prev"){i=Math.max(0,i-1);flip=false;render();toTop()}
+  else if(a==="later"){list.push(list[i]);i++;flip=false;render();toTop()}
   else if(a==="again")start();
   else{mode=a;start()}
 }
