@@ -79,7 +79,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .sheet.fixed{max-height:min(calc(100vh - 24px),820px);max-height:min(calc(100dvh - 24px),820px);min-height:0;display:flex;flex-direction:column;padding-bottom:0}
 .sheet.fixed .body{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
-.sheet.fixed .nav{flex:none;margin-top:0;border-top:1px solid var(--rule);background:var(--paper);padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
+.sheet.fixed .nav{flex:none;margin-top:0;background:transparent;padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
 .btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{opacity:.4;cursor:default}
@@ -133,8 +133,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.4.3",UPDATED="Dec 3, 2026";
+const VERSION="1.4.4",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.4.4","Dec 3, 2026",["Notebook lines around the Next button now line up with the rest of the card"]],
  ["1.4.3","Dec 3, 2026",["Removed the large empty space below the card; only enough room to centre it remains"]],
  ["1.4.2","Dec 3, 2026",["The card is only as tall as its content and stays centred on the screen, so its top and bottom are always visible","Long questions or explanations cap the card at screen height and scroll inside it"]],
  ["1.4.1","Dec 3, 2026",["Scrolling down onto the card glides it into full view","Scrolling up is free, so the tabs are easy to reach","Fixed scrolling getting stuck inside the card"]],
