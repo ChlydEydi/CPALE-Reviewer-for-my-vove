@@ -81,7 +81,10 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{opacity:.4;cursor:default}
-.sheet>*{animation:soft .45s ease-out}
+.sheet{overflow:clip}
+.sheet>*{animation:soft .4s ease-out;transition:opacity .22s ease}
+.sheet.out>*{opacity:0}
+.sheet.rs{transition:height .42s cubic-bezier(.4,0,.2,1)}
 @keyframes soft{from{opacity:0}to{opacity:1}}
 .bar{height:6px;border-radius:3px;background:var(--g2);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
 .card{perspective:1200px;cursor:pointer;margin-top:4px}
@@ -127,8 +130,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <script>
 {
-const VERSION="1.3.2",UPDATED="Dec 3, 2026";
+const VERSION="1.3.3",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.3.3","Dec 3, 2026",["Smoother Next: the current question fades out, the page glides up, then the new one fades in","The card resizes gently to fit the next question instead of stretching or snapping"]],
  ["1.3.2","Dec 3, 2026",["Gentler, slower scroll back to the top after tapping Next","New questions and cards fade in softly"]],
  ["1.3.1","Dec 3, 2026",["Pinned button bar now only appears on quiz questions","Removed the sources note under the card"]],
  ["1.3.0","Dec 3, 2026",["Next button stays pinned at the bottom of the screen while answering a question","After answering, the explanation scrolls into view automatically","Each new question starts at the top of the screen","Fixed the subject label being replaced by the score after answering"]],
@@ -294,21 +298,34 @@ function answer(k){
   const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});requestAnimationFrame(fitAnswer);
   prog();
 }
-let anim=0;
+let anim=0,busy=false;
 const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-function glide(y){
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function glide(y){return new Promise(done=>{
   y=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));
   const y0=scrollY,d=y-y0;cancelAnimationFrame(anim);
-  if(Math.abs(d)<2)return;if(still()){scrollTo(0,y);return}
+  if(Math.abs(d)<2)return done();if(still()){scrollTo(0,y);return done()}
   const dur=Math.min(1100,Math.max(700,Math.abs(d)*1.2)),t0=performance.now();
-  const step=n=>{const t=Math.min(1,(n-t0)/dur);scrollTo(0,y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step)};
-  anim=requestAnimationFrame(step);
+  const step=n=>{const t=Math.min(1,(n-t0)/dur);scrollTo(0,y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step);else done()};
+  anim=requestAnimationFrame(step);setTimeout(done,dur+200);
+})}
+["wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>cancelAnimationFrame(anim),{passive:true}));
+// Move to another question/card: fade out, glide up, swap, then ease the card to its new size.
+async function turn(change){
+  if(busy)return;
+  if(still()){change();render();const r=sheet.getBoundingClientRect();if(r.top<0)scrollTo(0,scrollY+r.top-12);return}
+  busy=true;
+  const r=sheet.getBoundingClientRect(),up=r.top<0||(r.top>12&&r.bottom>innerHeight);
+  sheet.classList.add("out");
+  await Promise.all([wait(220),up?glide(scrollY+r.top-12):null]);
+  const h0=sheet.offsetHeight;sheet.style.height=h0+"px";
+  change();render();sheet.classList.remove("out");
+  sheet.style.height="auto";const h1=sheet.offsetHeight;sheet.style.height=h0+"px";
+  void sheet.offsetHeight;sheet.classList.add("rs");sheet.style.height=h1+"px";
+  await wait(Math.abs(h1-h0)>2?420:0);
+  sheet.classList.remove("rs");sheet.style.height="";busy=false;
 }
-["wheel","touchstart","keydown"].forEach(ev=>addEventListener(ev,()=>cancelAnimationFrame(anim),{passive:true}));
-let hold=0;
-function keep(){clearTimeout(hold);sheet.style.minHeight=sheet.offsetHeight+"px"}
-function toTop(){const r=sheet.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)glide(scrollY+r.top-12);hold=setTimeout(()=>{sheet.style.minHeight=""},1250)}
 function fitAnswer(){
   const ex=sheet.querySelector(".ex"),nav=sheet.querySelector(".nav");if(!ex)return;
   const lo=scrollY+ex.getBoundingClientRect().bottom+nav.offsetHeight+16-innerHeight,
@@ -317,9 +334,9 @@ function fitAnswer(){
   if(Math.abs(y-scrollY)>2)glide(y);
 }
 function go(a){
-  if(a==="next"){i++;picked=null;flip=false;keep();render();toTop()}
-  else if(a==="prev"){i=Math.max(0,i-1);flip=false;keep();render();toTop()}
-  else if(a==="later"){list.push(list[i]);i++;flip=false;keep();render();toTop()}
+  if(a==="next")turn(()=>{i++;picked=null;flip=false});
+  else if(a==="prev")turn(()=>{i=Math.max(0,i-1);flip=false});
+  else if(a==="later")turn(()=>{list.push(list[i]);i++;flip=false});
   else if(a==="again")start();
   else{mode=a;start()}
 }
