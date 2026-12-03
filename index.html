@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="CPALE Reviewer">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{const t=localStorage.getItem("cpale-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>CPALE Reviewer for my Vove</title>
@@ -37,6 +38,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .top{background:var(--g);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 64px max(5vw,16px,env(safe-area-inset-left))}
 .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #inst{display:none;flex:none}
+.hb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+#theme{display:inline-flex;align-items:center;gap:8px;padding:0 14px}#theme svg{width:18px;height:18px}
+@media(max-width:520px){#theme{width:44px;padding:0;justify-content:center}#theme span{display:none}}
 .ver{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:#cfe8dd;border:1px solid #ffffff44;border-radius:6px;padding:1px 8px}
 .top h1{font-size:clamp(32px,5vw,46px);font-weight:800}
 .top p{margin:6px 0 18px;color:#cfe8dd;max-width:60ch}
@@ -47,7 +51,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .modes .chip{border-radius:10px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><button class="chip" id="inst">Install app</button></div>
+  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
   <p>Practice questions and flashcards for all six board subjects. Pick a subject, then take a quiz or flip through cards.</p>
   <div class="row" id="subs" role="group" aria-label="Subject"></div>
   <div class="row modes" role="group" aria-label="Mode">
@@ -123,7 +127,6 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
     <div id="ptot"></div>
     <div id="prog"></div>
     <button class="btn alt reset" id="reset">Reset all subjects</button>
-    <details class="log"><summary>What's new · <span id="ver2"></span></summary><div id="log"></div></details>
   </section>
 </div></main>
 
@@ -145,14 +148,11 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 #ptot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0 12px;border-bottom:1px solid var(--rule)}
 #ptot b{font-family:Archivo,sans-serif;font-size:28px}#ptot span{color:var(--mute)}
 .reset{margin-top:16px}
-.log{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
-.log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:.35em}
-.log h3{font-size:16px;margin:14px 0 4px}.log ul{margin:0;padding-left:20px;color:var(--mute)}
 </style>
 
 <script>
 {
-const VERSION="1.7.1",UPDATED="Dec 3, 2026";
+const VERSION="1.8.0",UPDATED="Dec 3, 2026";
 const LOG=[
  ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
  ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
@@ -461,9 +461,14 @@ ib.addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.use
 window.addEventListener("appinstalled",()=>{ib.style.display="none"});
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("#ver").textContent="Version "+VERSION+" · Updated "+UPDATED;
-$("#ver2").textContent="Version "+VERSION;
-$("#log").innerHTML=LOG.map(l=>`<h3>Version ${l[0]} · ${l[1]}</h3><ul>${l[2].map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
 addEventListener("resize",()=>{if(document.body.classList.contains("cv"))room()});
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>',
+ MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
+const curTheme=()=>root.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+function paintTheme(){const d=curTheme()==="dark";$("#theme").innerHTML=(d?SUN:MOON)+`<span>${d?"Light":"Dark"} mode</span>`;$("#theme").setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode")}
+$("#theme").addEventListener("click",()=>{const t=curTheme()==="dark"?"light":"dark";root.dataset.theme=t;try{localStorage.setItem("cpale-theme",t)}catch(e){}paintTheme()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",paintTheme);
+paintTheme();
 start();room();prog();
 }
 </script>
