@@ -90,13 +90,13 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .ex.show{display:block}.ex strong{display:block}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .sheet.fixed{max-height:min(calc(100vh - 24px),820px);max-height:min(calc(100dvh - 24px),820px);min-height:0;display:flex;flex-direction:column;padding-bottom:0}
-.sheet.fixed .body{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
+.sheet.fixed .body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
 .sheet.fixed .nav{flex:none;margin-top:0;background:transparent;padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
 .btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:light-dark(#0f5c4a,#23806a);color:#fff;font-weight:600}
 .btn.alt{background:var(--paper);color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{cursor:default;background:light-dark(#b9d3c8,#2a4a40);color:light-dark(#f4faf7,#8fb0a4)}
 .btn.alt:disabled{background:var(--paper);color:var(--mute);border-color:var(--rule)}
-.sheet{overflow:clip}
+.sheet{overflow:clip;touch-action:pan-y}
 .sheet>*{animation:soft .2s ease-out;transition:opacity .12s ease}
 .sheet.out>*{opacity:0}
 .sheet.rs{transition:height .3s cubic-bezier(.4,0,.2,1)}
@@ -211,7 +211,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .mini[aria-pressed=true]{border-color:var(--g);color:light-dark(#0f5c4a,#9fe0c8)}
 /* flags, notes */
 .mr{display:inline-flex;align-items:center;gap:8px}
-.flag{width:40px;height:40px;margin:-10px -8px -10px 0;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.flag{width:40px;height:40px;margin:-10px 0;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
 .flag svg{width:20px;height:20px}.flag[aria-pressed=true]{color:light-dark(#b7791f,#f2c46d)}
 .exa{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ned{margin-top:10px}.ned .row{margin-top:8px}
@@ -255,7 +255,7 @@ textarea{width:100%;min-height:88px;resize:vertical}
 </style>
 <script>
 {
-const VERSION="2.3.1",UPDATED="Dec 3, 2026";
+const VERSION="2.3.2",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
