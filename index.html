@@ -264,7 +264,13 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .case,.q,.ex,.face h3,.face p,.rsec,.ans div,.ans summary span[data-aq],.mynote,.lovenote,input,textarea{-webkit-user-select:text;user-select:text}
 .case{border:1.5px solid var(--rule);border-left:4px solid light-dark(#0f5c4a,#4fb894);border-radius:10px;background:var(--paper);padding:10px 12px;margin:4px 0 10px;font-size:15px}
 .case b{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
-.why{margin-top:10px}.why summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.why{margin-top:12px}
+.why summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px;border-radius:10px;border:1.5px solid light-dark(#0f5c4a,#4fb894);background:var(--paper);color:light-dark(#0f5c4a,#9fe0c8);list-style:none;transition:background-color .15s}
+.why summary::-webkit-details-marker{display:none}
+.why summary::after{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.why[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.why summary:hover{background:var(--g2)}.why summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.why[open] summary{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
 .why ul{margin:4px 0 0;padding-left:0;list-style:none}.why li{margin:6px 0;display:flex;gap:8px}.why li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--redbg);color:var(--red);font-size:12px}
 .spd{font-size:14px;color:var(--mute)}.slow{color:var(--red);font-size:13px;font-weight:600;margin-left:6px}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bdg{padding:6px 12px;border-radius:16px;border:1.5px solid var(--rule);font-size:14px;color:var(--mute)}
@@ -288,7 +294,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5
 </style>
 <script>
 {
-const VERSION="3.0.1",UPDATED="Dec 3, 2026";
+const VERSION="3.0.2",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
