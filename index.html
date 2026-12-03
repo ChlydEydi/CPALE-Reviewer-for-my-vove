@@ -78,7 +78,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .ex.show{display:block}.ex strong{display:block}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .sheet.fixed{height:min(calc(100vh - 24px),820px);height:min(calc(100dvh - 24px),820px);min-height:400px;display:flex;flex-direction:column;padding-bottom:0}
-.sheet.fixed .body{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
+.sheet.fixed .body{flex:1;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
 .sheet.fixed .nav{flex:none;margin-top:0;border-top:1px solid var(--rule);background:var(--paper);padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
 .btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
@@ -132,8 +132,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <script>
 {
-const VERSION="1.4.0",UPDATED="Dec 3, 2026";
+const VERSION="1.4.1",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.4.1","Dec 3, 2026",["Scrolling down onto the card glides it into full view","Scrolling up is free, so the tabs are easy to reach","Fixed scrolling getting stuck inside the card"]],
  ["1.4.0","Dec 3, 2026",["The question card fits the screen once you reach it, with Next at the bottom of the card","Long explanations scroll inside the card instead of moving the page","Quicker fades between questions"]],
  ["1.3.3","Dec 3, 2026",["Smoother Next: the current question fades out, the page glides up, then the new one fades in","The card resizes gently to fit the next question instead of stretching or snapping"]],
  ["1.3.2","Dec 3, 2026",["Gentler, slower scroll back to the top after tapping Next","New questions and cards fade in softly"]],
@@ -302,7 +303,7 @@ function answer(k){
   const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});requestAnimationFrame(fitAnswer);
   prog();
 }
-let anim=0,busy=false;
+let anim=0,busy=false,gliding=false;
 const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -311,12 +312,25 @@ function glide(y,el){return new Promise(done=>{
   const max=el?el.scrollHeight-el.clientHeight:document.documentElement.scrollHeight-innerHeight;
   y=Math.max(0,Math.min(y,max));
   const y0=get(),d=y-y0;cancelAnimationFrame(anim);
-  if(Math.abs(d)<2)return done();if(still()){set(y);return done()}
+  const fin=()=>{if(!el)gliding=false;done()};
+  if(Math.abs(d)<2)return fin();
+  if(!el)gliding=true;
+  if(still()){set(y);return fin()}
   const dur=el?Math.min(650,Math.max(400,Math.abs(d)*1.2)):Math.min(1000,Math.max(600,Math.abs(d)*1.1)),t0=performance.now();
-  const step=n=>{const t=Math.min(1,(n-t0)/dur);set(y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step);else done()};
-  anim=requestAnimationFrame(step);setTimeout(done,dur+200);
+  const step=n=>{const t=Math.min(1,(n-t0)/dur);set(y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step);else fin()};
+  anim=requestAnimationFrame(step);setTimeout(()=>{if(gliding&&!el)fin();else done()},dur+250);
 })}
-["wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>cancelAnimationFrame(anim),{passive:true}));
+["wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{cancelAnimationFrame(anim);gliding=false},{passive:true}));
+// Follow the card: after scrolling down onto it, settle it into full view. Scrolling up is left free.
+let lastY=scrollY,dir=0,idle=0,touching=false;
+addEventListener("touchstart",()=>{touching=true},{passive:true});
+addEventListener("touchend",()=>{touching=false;clearTimeout(idle);idle=setTimeout(settle,160)},{passive:true});
+addEventListener("scroll",()=>{if(gliding)return;const y=scrollY;if(Math.abs(y-lastY)>1)dir=y>lastY?1:-1;lastY=y;clearTimeout(idle);idle=setTimeout(settle,160)},{passive:true});
+function settle(){
+  if(touching||gliding||busy||dir<=0||sheet.hidden||!sheet.classList.contains("fixed"))return;
+  const t=sheet.getBoundingClientRect().top;
+  if(Math.abs(t-12)>2&&t<innerHeight-60)glide(scrollY+t-12).then(()=>{lastY=scrollY});
+}
 // Move to another question/card: fade out, glide up, swap, then ease the card to its new size.
 async function turn(change){
   if(busy)return;
