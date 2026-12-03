@@ -119,7 +119,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .prog h2{font-size:32px;margin-bottom:6px}
 .prog .sub{color:var(--mute);margin:0 0 12px}
 .sheetband{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-body.cv .sheetband{padding-bottom:50vh}
+body.cv .sheetband{padding-bottom:var(--below,40px)}
 [hidden]{display:none!important}
 .pr{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pr b{font-family:Archivo,sans-serif}.pr span{text-align:right;color:var(--mute);font-size:15px;white-space:nowrap}
@@ -133,8 +133,9 @@ body.cv .sheetband{padding-bottom:50vh}
 
 <script>
 {
-const VERSION="1.4.2",UPDATED="Dec 3, 2026";
+const VERSION="1.4.3",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.4.3","Dec 3, 2026",["Removed the large empty space below the card; only enough room to centre it remains"]],
  ["1.4.2","Dec 3, 2026",["The card is only as tall as its content and stays centred on the screen, so its top and bottom are always visible","Long questions or explanations cap the card at screen height and scroll inside it"]],
  ["1.4.1","Dec 3, 2026",["Scrolling down onto the card glides it into full view","Scrolling up is free, so the tabs are easy to reach","Fixed scrolling getting stuck inside the card"]],
  ["1.4.0","Dec 3, 2026",["The question card fits the screen once you reach it, with Next at the bottom of the card","Long explanations scroll inside the card instead of moving the page","Quicker fades between questions"]],
@@ -272,7 +273,7 @@ function start(){
 function head(){const pct=list.length?Math.round(i/list.length*100):0;
   return `<div class="bar"><i style="width:${pct}%"></i></div>`}
 function render(){
-  sheet.classList.toggle("fixed",i<list.length&&list.length>0);document.body.classList.toggle("cv",sheet.classList.contains("fixed"));
+  sheet.classList.toggle("fixed",i<list.length&&list.length>0);document.body.classList.toggle("cv",sheet.classList.contains("fixed"));if(!busy)requestAnimationFrame(()=>room());
   if(!list.length){sheet.innerHTML=`<div class="end"><h2>${mode==="missed"?"No misses to review":"Nothing here yet"}</h2><p>${mode==="missed"?"Questions you miss in Quiz mode will collect here.":"Pick another subject."}</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
   if(i>=list.length){
     if(mode==="cards"){sheet.innerHTML=`<div class="end"><div class="big">${list.length}</div><h2>cards done</h2><p>Nice work. Shuffle and go again, or test yourself.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Shuffle again</button><button class="btn alt" data-go="quiz">Take the quiz</button></div></div>`;return}
@@ -306,8 +307,10 @@ function answer(k){
   prog();
 }
 let anim=0,busy=false,gliding=false,following=false;
+const room=hh=>{root.style.setProperty("--below",Math.max(40,Math.ceil((innerHeight-(hh??sheet.offsetHeight))/2))+"px")};
+const root=document.documentElement;
 const centerY=()=>{const r=sheet.getBoundingClientRect();return scrollY+r.top-Math.max(12,(innerHeight-r.height)/2)};
-const recenter=()=>{following=true;return glide(centerY()).then(()=>{lastY=scrollY})};
+const recenter=()=>{following=true;room();return glide(centerY()).then(()=>{lastY=scrollY})};
 const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -340,7 +343,7 @@ function settle(){
 async function turn(change){
   if(busy)return;
   const r0=sheet.getBoundingClientRect(),keep=following||r0.top<0||r0.bottom>innerHeight;
-  if(still()){change();render();if(keep)scrollTo(0,centerY());return}
+  if(still()){change();render();if(keep){room();scrollTo(0,centerY())}return}
   busy=true;
   sheet.classList.add("out");await wait(120);
   const h0=sheet.offsetHeight;sheet.style.height=h0+"px";
@@ -348,9 +351,9 @@ async function turn(change){
   sheet.style.height="";const h1=sheet.offsetHeight;sheet.style.height=h0+"px";
   void sheet.offsetHeight;sheet.classList.add("rs");sheet.style.height=h1+"px";
   const moving=keep&&sheet.classList.contains("fixed");
-  if(moving){const r=sheet.getBoundingClientRect();glide(scrollY+r.top-Math.max(12,(innerHeight-h1)/2)).then(()=>{lastY=scrollY})}
+  if(moving){room(h1);const r=sheet.getBoundingClientRect();glide(scrollY+r.top-Math.max(12,(innerHeight-h1)/2)).then(()=>{lastY=scrollY})}
   await wait(Math.abs(h1-h0)>2?300:0);
-  sheet.classList.remove("rs");sheet.style.height="";busy=false;
+  sheet.classList.remove("rs");sheet.style.height="";busy=false;if(document.body.classList.contains("cv"))room();
 }
 function fitAnswer(){
   const body=sheet.querySelector(".body"),ex=sheet.querySelector(".ex");if(!body||!ex)return;
@@ -400,7 +403,8 @@ if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWo
 $("#ver").textContent="Version "+VERSION+" · Updated "+UPDATED;
 $("#ver2").textContent="Version "+VERSION;
 $("#log").innerHTML=LOG.map(l=>`<h3>Version ${l[0]} · ${l[1]}</h3><ul>${l[2].map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
-start();prog();
+addEventListener("resize",()=>{if(document.body.classList.contains("cv"))room()});
+start();room();prog();
 }
 </script>
 </body>
