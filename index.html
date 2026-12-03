@@ -77,14 +77,16 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .ex{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--g2);display:none}
 .ex.show{display:block}.ex strong{display:block}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.nav.pin{position:sticky;bottom:0;z-index:2;background:var(--paper);border-top:1px solid var(--rule);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-bottom:-14px}
+.sheet.fixed{height:min(calc(100vh - 24px),820px);height:min(calc(100dvh - 24px),820px);min-height:400px;display:flex;flex-direction:column;padding-bottom:0}
+.sheet.fixed .body{flex:1;overflow-y:auto;overscroll-behavior:contain;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
+.sheet.fixed .nav{flex:none;margin-top:0;border-top:1px solid var(--rule);background:var(--paper);padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
 .btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{opacity:.4;cursor:default}
 .sheet{overflow:clip}
-.sheet>*{animation:soft .4s ease-out;transition:opacity .22s ease}
+.sheet>*{animation:soft .2s ease-out;transition:opacity .12s ease}
 .sheet.out>*{opacity:0}
-.sheet.rs{transition:height .42s cubic-bezier(.4,0,.2,1)}
+.sheet.rs{transition:height .3s cubic-bezier(.4,0,.2,1)}
 @keyframes soft{from{opacity:0}to{opacity:1}}
 .bar{height:6px;border-radius:3px;background:var(--g2);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
 .card{perspective:1200px;cursor:pointer;margin-top:4px}
@@ -130,8 +132,9 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <script>
 {
-const VERSION="1.3.3",UPDATED="Dec 3, 2026";
+const VERSION="1.4.0",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.4.0","Dec 3, 2026",["The question card fits the screen once you reach it, with Next at the bottom of the card","Long explanations scroll inside the card instead of moving the page","Quicker fades between questions"]],
  ["1.3.3","Dec 3, 2026",["Smoother Next: the current question fades out, the page glides up, then the new one fades in","The card resizes gently to fit the next question instead of stretching or snapping"]],
  ["1.3.2","Dec 3, 2026",["Gentler, slower scroll back to the top after tapping Next","New questions and cards fade in softly"]],
  ["1.3.1","Dec 3, 2026",["Pinned button bar now only appears on quiz questions","Removed the sources note under the card"]],
@@ -266,22 +269,23 @@ function start(){
 function head(){const pct=list.length?Math.round(i/list.length*100):0;
   return `<div class="bar"><i style="width:${pct}%"></i></div>`}
 function render(){
+  sheet.classList.toggle("fixed",i<list.length&&list.length>0);
   if(!list.length){sheet.innerHTML=`<div class="end"><h2>${mode==="missed"?"No misses to review":"Nothing here yet"}</h2><p>${mode==="missed"?"Questions you miss in Quiz mode will collect here.":"Pick another subject."}</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
   if(i>=list.length){
     if(mode==="cards"){sheet.innerHTML=`<div class="end"><div class="big">${list.length}</div><h2>cards done</h2><p>Nice work. Shuffle and go again, or test yourself.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Shuffle again</button><button class="btn alt" data-go="quiz">Take the quiz</button></div></div>`;return}
     const p=Math.round(score/list.length*100);
     sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button></div></div>`;return}
   if(mode==="cards"){const c=list[i];
-    sheet.innerHTML=head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
+    sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
     <div class="card${flip?" f":""}" id="card" role="button" tabindex="0" aria-label="Flip card"><div class="inner"><div class="face"><h3></h3></div><div class="face back"><p></p></div></div></div>
-    <p class="hint">Tap to flip · swipe for next</p>
+    <p class="hint">Tap to flip · swipe for next</p></div>
     <div class="nav"><button class="btn alt" data-go="prev" ${i?"":"disabled"}>Previous</button><div class="row"><button class="btn alt" data-go="later">Again later</button><button class="btn" data-go="next">Got it</button></div></div>`;
     sheet.querySelector("h3").textContent=c.f;sheet.querySelector(".back p").textContent=c.b;return}
   const q=list[i];
-  sheet.innerHTML=head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="cnt">${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span></div>
+  sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="cnt">${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span></div>
    <p class="q"></p><div class="ch">${q.c.map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
-   <div class="ex"><strong></strong><span></span></div>
-   <div class="nav pin"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
+   <div class="ex"><strong></strong><span></span></div></div>
+   <div class="nav"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
   sheet.querySelector(".q").textContent=q.q;
   sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[k]);
 }
@@ -302,12 +306,14 @@ let anim=0,busy=false;
 const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function glide(y){return new Promise(done=>{
-  y=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight));
-  const y0=scrollY,d=y-y0;cancelAnimationFrame(anim);
-  if(Math.abs(d)<2)return done();if(still()){scrollTo(0,y);return done()}
-  const dur=Math.min(1100,Math.max(700,Math.abs(d)*1.2)),t0=performance.now();
-  const step=n=>{const t=Math.min(1,(n-t0)/dur);scrollTo(0,y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step);else done()};
+function glide(y,el){return new Promise(done=>{
+  const get=()=>el?el.scrollTop:scrollY,set=v=>el?(el.scrollTop=v):scrollTo(0,v);
+  const max=el?el.scrollHeight-el.clientHeight:document.documentElement.scrollHeight-innerHeight;
+  y=Math.max(0,Math.min(y,max));
+  const y0=get(),d=y-y0;cancelAnimationFrame(anim);
+  if(Math.abs(d)<2)return done();if(still()){set(y);return done()}
+  const dur=el?Math.min(650,Math.max(400,Math.abs(d)*1.2)):Math.min(1000,Math.max(600,Math.abs(d)*1.1)),t0=performance.now();
+  const step=n=>{const t=Math.min(1,(n-t0)/dur);set(y0+d*ease(t));if(t<1)anim=requestAnimationFrame(step);else done()};
   anim=requestAnimationFrame(step);setTimeout(done,dur+200);
 })}
 ["wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>cancelAnimationFrame(anim),{passive:true}));
@@ -318,20 +324,21 @@ async function turn(change){
   busy=true;
   const r=sheet.getBoundingClientRect(),up=r.top<0||(r.top>12&&r.bottom>innerHeight);
   sheet.classList.add("out");
-  await Promise.all([wait(220),up?glide(scrollY+r.top-12):null]);
+  await Promise.all([wait(120),up?glide(scrollY+r.top-12):null]);
   const h0=sheet.offsetHeight;sheet.style.height=h0+"px";
   change();render();sheet.classList.remove("out");
-  sheet.style.height="auto";const h1=sheet.offsetHeight;sheet.style.height=h0+"px";
+  sheet.style.height="";const h1=sheet.offsetHeight;sheet.style.height=h0+"px";
   void sheet.offsetHeight;sheet.classList.add("rs");sheet.style.height=h1+"px";
-  await wait(Math.abs(h1-h0)>2?420:0);
+  await wait(Math.abs(h1-h0)>2?300:0);
   sheet.classList.remove("rs");sheet.style.height="";busy=false;
 }
 function fitAnswer(){
-  const ex=sheet.querySelector(".ex"),nav=sheet.querySelector(".nav");if(!ex)return;
-  const lo=scrollY+ex.getBoundingClientRect().bottom+nav.offsetHeight+16-innerHeight,
-        hi=scrollY+sheet.getBoundingClientRect().top-12;
-  let y=scrollY;if(y<lo)y=lo;if(y>hi&&hi>=lo)y=hi;
-  if(Math.abs(y-scrollY)>2)glide(y);
+  const body=sheet.querySelector(".body"),ex=sheet.querySelector(".ex");if(!body||!ex)return;
+  const r=sheet.getBoundingClientRect(),need=r.top<0||r.bottom>innerHeight;
+  (need?glide(scrollY+r.top-12):Promise.resolve()).then(()=>{
+    const y=ex.offsetTop+ex.offsetHeight-body.clientHeight+12;
+    if(y>body.scrollTop)glide(y,body);
+  });
 }
 function go(a){
   if(a==="next")turn(()=>{i++;picked=null;flip=false});
