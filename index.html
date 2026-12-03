@@ -143,8 +143,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.5.0",UPDATED="Dec 3, 2026";
+const VERSION="1.5.1",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.5.1","Dec 3, 2026",["Answer choices are shuffled every time a question appears, so the correct letter changes"]],
  ["1.5.0","Dec 3, 2026",["Review my misses shows every missed question as its own box","Each box has an X if still wrong or a check if you got it right on review","Tap any box to review that one first, or use Review all to go through every miss","Clear the correct ones tidies the list"]],
  ["1.4.5","Dec 3, 2026",["Buttons are solid: Next no longer turns see-through before you answer"]],
  ["1.4.4","Dec 3, 2026",["Notebook lines around the Next button now line up with the rest of the card"]],
@@ -263,7 +264,7 @@ let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 st.stats=st.stats||{};st.missed=st.missed||[];st.last=st.last||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
-let subj=st.subj||"ALL",mode="quiz",list=[],i=0,picked=null,score=0,flip=false;
+let subj=st.subj||"ALL",mode="quiz",list=[],i=0,picked=null,score=0,flip=false,perm=[];
 const $=s=>document.querySelector(s),sheet=$("#sheet");
 const shuf=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
 const inSub=x=>subj==="ALL"||x.s===subj;
@@ -316,20 +317,20 @@ function render(){
     sheet.querySelector("h3").textContent=c.f;sheet.querySelector(".back p").textContent=c.b;return}
   const q=list[i];
   sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="cnt">${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span></div>
-   <p class="q"></p><div class="ch">${q.c.map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
+   <p class="q"></p><div class="ch">${(perm=shuf(q.c.map((_,k)=>k))).map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
    <div class="ex"><strong></strong><span></span></div></div>
    <div class="nav"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
   sheet.querySelector(".q").textContent=q.q;
-  sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[k]);
+  sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
 }
 function answer(k){
-  if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=k===q.a;
+  if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=perm[k]===q.a,shown=perm.indexOf(q.a);
   const s=st.stats[q.s]=st.stats[q.s]||{n:0,r:0};s.n++;
   st.last[q.id]=ok;if(ok){score++;s.r++}else if(!st.missed.includes(q.id))st.missed.push(q.id);
   save();
-  sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("ok");else if(j===k)b.classList.add("no")});
+  sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===shown)b.classList.add("ok");else if(j===k)b.classList.add("no")});
   const ex=sheet.querySelector(".ex");ex.classList.add("show");
-  ex.querySelector("strong").textContent=ok?"Correct.":"Not quite. Answer: "+"ABCD"[q.a];
+  ex.querySelector("strong").textContent=ok?"Correct.":"Not quite. Answer: "+"ABCD"[shown];
   ex.querySelector("span").textContent=q.e;
   sheet.querySelector(".cnt").textContent=`${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}`;
   const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});requestAnimationFrame(fitAnswer);
