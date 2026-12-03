@@ -89,6 +89,15 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sheet.out>*{opacity:0}
 .sheet.rs{transition:height .3s cubic-bezier(.4,0,.2,1)}
 @keyframes soft{from{opacity:0}to{opacity:1}}
+.mh{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.mh h2{font-size:clamp(26px,4vw,32px)}.mh p{margin:6px 0 0;color:var(--mute)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.mb{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);min-height:88px}
+.mb:hover{border-color:var(--g)}
+.mi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff}.mi svg{width:18px;height:18px}
+.is-no .mi{background:var(--red)}.is-ok .mi{background:var(--blue)}.is-ok{background:var(--bluebg)}
+.mt{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.mq{font-size:15px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bar{height:6px;border-radius:3px;background:var(--g2);overflow:hidden;margin-bottom:16px}.bar i{display:block;height:100%;background:var(--g);transition:width .3s}
 .card{perspective:1200px;cursor:pointer;margin-top:4px}
 .inner{display:grid;min-height:260px;transition:transform .5s;transform-style:preserve-3d}
@@ -134,8 +143,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.4.5",UPDATED="Dec 3, 2026";
+const VERSION="1.5.0",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.5.0","Dec 3, 2026",["Review my misses shows every missed question as its own box","Each box has an X if still wrong or a check if you got it right on review","Tap any box to review that one first, or use Review all to go through every miss","Clear the correct ones tidies the list"]],
  ["1.4.5","Dec 3, 2026",["Buttons are solid: Next no longer turns see-through before you answer"]],
  ["1.4.4","Dec 3, 2026",["Notebook lines around the Next button now line up with the rest of the card"]],
  ["1.4.3","Dec 3, 2026",["Removed the large empty space below the card; only enough room to centre it remains"]],
@@ -250,7 +260,7 @@ const F=[
 
 const KEY="cpale-rev-v1";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-st.stats=st.stats||{};st.missed=st.missed||[];
+st.stats=st.stats||{};st.missed=st.missed||[];st.last=st.last||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 let subj=st.subj||"ALL",mode="quiz",list=[],i=0,picked=null,score=0,flip=false;
@@ -267,12 +277,27 @@ function start(){
   document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
   if(pv){document.body.classList.remove("cv");prog();return}
   if(mode==="quiz")list=shuf(Q.filter(inSub));
-  else if(mode==="missed")list=shuf(Q.filter(x=>st.missed.includes(x.id)&&inSub(x)));
+  else if(mode==="missed")list=[];
   else list=shuf(F.filter(inSub));
   document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===subj));
   document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  if(mode==="missed"){board();return}
   render();
 }
+const ICON={ok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>'};
+const missItems=()=>Q.filter(x=>st.missed.includes(x.id)&&inSub(x));
+function board(){
+  list=[];i=0;sheet.classList.remove("fixed");document.body.classList.remove("cv");
+  const items=missItems(),todo=items.filter(x=>!st.last[x.id]),done=items.length-todo.length;
+  if(!items.length){sheet.innerHTML=`<div class="end"><h2>No misses yet</h2><p>Questions you get wrong in Quiz mode will show up here as boxes you can review.</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
+  sheet.innerHTML=`<div class="mh"><div><h2>My misses</h2><p>${todo.length} still wrong · ${done} now correct. Tap a box to review it.</p></div>
+   <div class="row"><button class="btn" data-go="rvall">Review all ${todo.length||items.length}</button>${done?`<button class="btn alt" data-go="rvclear">Clear the correct ones</button>`:""}</div></div>
+   <div class="mgrid">${items.map(x=>{const ok=!!st.last[x.id];return `<button class="mb ${ok?"is-ok":"is-no"}" data-rv="${x.id}" aria-label="${ok?"Now correct":"Still wrong"}: review this ${x.s} question">
+     <span class="mi">${ok?ICON.ok:ICON.no}</span><span class="mt"><span class="tag">${x.s}</span><span class="mq"></span></span></button>`}).join("")}</div>`;
+  sheet.querySelectorAll(".mq").forEach((el,k)=>el.textContent=items[k].q);
+}
+function review(ids){list=ids.map(id=>Q.find(x=>x.id===id));i=0;picked=null;score=0;render();const r=sheet.getBoundingClientRect();if(r.top<0)glide(scrollY+r.top-12)}
 function head(){const pct=list.length?Math.round(i/list.length*100):0;
   return `<div class="bar"><i style="width:${pct}%"></i></div>`}
 function render(){
@@ -280,8 +305,9 @@ function render(){
   if(!list.length){sheet.innerHTML=`<div class="end"><h2>${mode==="missed"?"No misses to review":"Nothing here yet"}</h2><p>${mode==="missed"?"Questions you miss in Quiz mode will collect here.":"Pick another subject."}</p><button class="btn" data-go="quiz">Start a quiz</button></div>`;return}
   if(i>=list.length){
     if(mode==="cards"){sheet.innerHTML=`<div class="end"><div class="big">${list.length}</div><h2>cards done</h2><p>Nice work. Shuffle and go again, or test yourself.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Shuffle again</button><button class="btn alt" data-go="quiz">Take the quiz</button></div></div>`;return}
+    if(mode==="missed"&&list.length===1){board();return}
     const p=Math.round(score/list.length*100);
-    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button></div></div>`;return}
+    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div></div>`;return}
   if(mode==="cards"){const c=list[i];
     sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
     <div class="card${flip?" f":""}" id="card" role="button" tabindex="0" aria-label="Flip card"><div class="inner"><div class="face"><h3></h3></div><div class="face back"><p></p></div></div></div>
@@ -299,7 +325,7 @@ function render(){
 function answer(k){
   if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=k===q.a;
   const s=st.stats[q.s]=st.stats[q.s]||{n:0,r:0};s.n++;
-  if(ok){score++;s.r++;st.missed=st.missed.filter(x=>x!==q.id)}else if(!st.missed.includes(q.id))st.missed.push(q.id);
+  st.last[q.id]=ok;if(ok){score++;s.r++}else if(!st.missed.includes(q.id))st.missed.push(q.id);
   save();
   sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("ok");else if(j===k)b.classList.add("no")});
   const ex=sheet.querySelector(".ex");ex.classList.add("show");
@@ -374,17 +400,20 @@ function go(a){
   else{mode=a;start()}
 }
 function prog(){
-  $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{const s=st.stats[k]||{n:0,r:0},p=s.n?Math.round(s.r/s.n*100):0,m=Q.filter(x=>x.s===k&&st.missed.includes(x.id)).length;
+  $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{const s=st.stats[k]||{n:0,r:0},p=s.n?Math.round(s.r/s.n*100):0,m=Q.filter(x=>x.s===k&&st.missed.includes(x.id)&&!st.last[x.id]).length;
     return `<div class="pr"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${s.n?p+"% of "+s.n:"Not started"}</span><small>${SUBJ[k]}${m?" · "+m+" to review":""}</small></div>`}).join("");
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,#card");if(!b)return;
   if(b.dataset.s){subj=b.dataset.s;st.subj=subj;save();start()}
   else if(b.dataset.m){mode=b.dataset.m;start()}
+  else if(b.dataset.rv)review([+b.dataset.rv]);
+  else if(b.dataset.go==="rvall"){const it=missItems(),t=it.filter(x=>!st.last[x.id]);review(shuf(t.length?t:it).map(x=>x.id))}
+  else if(b.dataset.go==="rvclear"){st.missed=st.missed.filter(id=>!st.last[id]);save();board();prog()}
   else if(b.dataset.k)answer(+b.dataset.k);
   else if(b.dataset.go)go(b.dataset.go);
   else if(b.id==="card"){flip=!flip;b.classList.toggle("f",flip)}
-  else if(b.id==="reset"){if(b.dataset.c){st.stats={};st.missed=[];save();prog();b.textContent="Reset progress";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Tap again to confirm reset"}}
+  else if(b.id==="reset"){if(b.dataset.c){st.stats={};st.missed=[];st.last={};save();prog();b.textContent="Reset progress";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Tap again to confirm reset"}}
 });
 document.addEventListener("keydown",e=>{
   if(e.target.closest&&e.target.closest("#subs,.modes"))return;
