@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .modes .chip{border-radius:10px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="tt"><div><h1>CPALE Reviewer for my <span class="vv">Vove</span></h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip ib" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
+  <div class="tt"><div><h1>CPALE Reviewer for my <span class="vv">Vove</span></h1><span class="ver" id="ver"></span></div><div class="hb"><button class="chip" id="fpill" data-go="today" aria-label="Focus timer running"></button><button class="chip ib" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="chip" id="theme" aria-label="Switch theme"></button><button class="chip" id="inst">Install app</button></div></div>
   <p>Practice questions, flashcards, mock exams and a daily plan for all six board subjects.</p>
   <div class="row" id="subs" role="group" aria-label="Subject"></div>
   <div class="row modes" role="group" aria-label="Mode">
@@ -143,6 +143,16 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
     <div id="ptot"></div>
     <div id="prog"></div>
     <button class="btn alt reset" id="reset">Reset all subjects</button>
+    <div class="xfer"><h3>Milestones</h3><div class="badges" id="badges"></div></div>
+    <div class="xfer" id="chb">
+      <h3>Make a challenge link</h3>
+      <p class="sub">Pick questions and add a message. Send the link; opening it starts that exact quiz.</p>
+      <div class="row"><select id="chs" aria-label="Subject"></select><input id="chf" value="Chlyde" aria-label="From" style="width:140px" maxlength="20"></div>
+      <div class="chl" id="chl"></div>
+      <label class="lbl" for="chm">Message</label><input id="chm" maxlength="120" placeholder="Kaya mo 'to!" style="width:100%">
+      <div class="row" style="margin-top:10px"><button class="btn alt" id="chmk">Create link</button><span class="xmsg" id="chmsg" role="status"></span></div>
+      <textarea id="chout" readonly hidden aria-label="Challenge link"></textarea>
+    </div>
     <div class="xfer">
       <h3>Move progress to another device</h3>
       <p class="sub">Progress is saved separately on each device. Copy the code here, then paste it on the other device.</p>
@@ -155,6 +165,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   </section>
 </div></main>
 
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="ovl" class="ovl" hidden role="dialog" aria-modal="true"><div class="ovp" id="ovp"></div></div>
 <div id="calc" hidden role="dialog" aria-label="Calculator">
   <div class="cbar"><span class="cttl">Calculator</span><span class="cmout" id="cmout"></span>
     <button class="cbtn" data-cmin aria-label="Minimize calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
@@ -249,13 +261,34 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .ckeys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(36px,1fr);gap:6px;min-height:0}
 .ckeys button{min-height:36px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);font-weight:600;font-size:clamp(16px,6.5cqw,26px)}
 .ckeys .op{background:var(--g2)}.ckeys .eq{background:light-dark(#0f5c4a,#23806a);color:#fff;border-color:transparent}
-.q,.ex,.face h3,.face p,.rsec,.ans div,.ans summary span[data-aq],.mynote,.lovenote,input,textarea{-webkit-user-select:text;user-select:text}
+.case,.q,.ex,.face h3,.face p,.rsec,.ans div,.ans summary span[data-aq],.mynote,.lovenote,input,textarea{-webkit-user-select:text;user-select:text}
+.case{border:1.5px solid var(--rule);border-left:4px solid light-dark(#0f5c4a,#4fb894);border-radius:10px;background:var(--paper);padding:10px 12px;margin:4px 0 10px;font-size:15px}
+.case b{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.why{margin-top:10px}.why summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.why ul{margin:4px 0 0;padding-left:0;list-style:none}.why li{margin:6px 0;display:flex;gap:8px}.why li b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--redbg);color:var(--red);font-size:12px}
+.spd{font-size:14px;color:var(--mute)}.slow{color:var(--red);font-size:13px;font-weight:600;margin-left:6px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bdg{padding:6px 12px;border-radius:16px;border:1.5px solid var(--rule);font-size:14px;color:var(--mute)}
+.bdg.on{border-color:transparent;background:light-dark(#0f5c4a,#23806a);color:#fff}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:70;width:min(420px,calc(100vw - 24px));background:var(--paper);border:1.5px solid var(--rule);border-radius:14px;box-shadow:0 14px 40px #0b2a2150;padding:14px 16px;transition:transform .45s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+#toast.show{transform:translate(-50%,0)}#toast h3{font-size:16px;margin-bottom:4px}#toast p{margin:0}#toast small{color:var(--mute)}
+.ovl{position:fixed;inset:0;z-index:65;background:#0b1a1580;display:grid;place-items:center;padding:16px}
+.ovp{width:min(440px,100%);background:var(--paper);border-radius:16px;border:1.5px solid var(--rule);box-shadow:0 20px 50px #0008;padding:22px;text-align:center}
+.ovp h2{font-size:26px;margin-bottom:6px}.ovp p{color:var(--mute)}.ovp .big{margin:8px 0}
+#fpill{display:none;align-items:center;gap:6px;padding:0 14px;font-variant-numeric:tabular-nums}#fpill.on{display:inline-flex}
+.lrow{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.chl{max-height:320px;overflow:auto;border:1.5px solid var(--rule);border-radius:10px;padding:4px 10px;margin-top:8px}
+.chl label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}.chl label:last-child{border-bottom:0}
+.chl input{width:20px;height:20px;flex:none;margin-top:2px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);color:var(--ink);padding:0 10px}
+.chin{background:var(--g2);border-radius:12px;padding:14px 16px;margin:10px 0;font-size:19px}
+@media print{body{background:#fff;color:#000}.top,#calc,#toast,.ovl,.rsearch,.btn,.mini,.hb,#pview{display:none!important}
+ .sheetband{margin:0;padding:0}.sheet{box-shadow:none;border:0;background:#fff;padding:0}.rsec{break-inside:avoid}.rsec p{color:#000}.tag{border:1px solid #999}}
 .lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-size:19px;text-align:center}
 .lovenote b{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:6px}
 </style>
 <script>
 {
-const VERSION="2.3.2",UPDATED="Dec 3, 2026";
+const VERSION="3.0.0",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -311,8 +344,18 @@ const Q=[
 ["TAX","Net taxable estate is ₱10,000,000. Estate tax:",["₱500,000","₱600,000","₱1,000,000","₱1,200,000"],1,"TRAIN flat estate tax rate is 6% of net estate: 10,000,000 × 6% = ₱600,000."],
 ["TAX","The VAT registration threshold (gross sales/receipts) is:",["₱1,919,500","₱2,500,000","₱3,000,000","₱5,000,000"],2,"Under TRAIN, persons with annual gross sales/receipts above ₱3,000,000 must register for VAT."],
 ["TAX","13th month pay and other benefits are excluded from gross income up to:",["₱30,000","₱82,000","₱90,000","₱250,000"],2,"TRAIN raised the ceiling to ₱90,000. The excess is taxable compensation."],
-["TAX","Interest on a peso bank deposit earned by a resident individual is subject to final tax of:",["10%","15%","20%","25%"],2,"20% final tax. Under CMEPA (RA 12214, effective July 1, 2025), interest from peso and foreign currency deposits of residents is uniformly taxed at 20%, regardless of term (FCDU was 15% before; long-term deposits were exempt)."]
-].map((r,i)=>({id:i,s:r[0],q:r[1],c:r[2],a:r[3],e:r[4]}));
+["TAX","Interest on a peso bank deposit earned by a resident individual is subject to final tax of:",["10%","15%","20%","25%"],2,"20% final tax. Under CMEPA (RA 12214, effective July 1, 2025), interest from peso and foreign currency deposits of residents is uniformly taxed at 20%, regardless of term (FCDU was 15% before; long-term deposits were exempt)."],
+// Case problems (several questions share one scenario)
+["FAR", "What is the issue price of the bonds?", ["₱1,900,526", "₱2,000,000", "₱1,840,000", "₱1,950,263"], 0, "Issue price = 2,000,000 × 0.751315 + 160,000 × 2.486852 = 1,502,630 + 397,896 = 1,900,526.", "FAR1"],
+["FAR", "Interest expense for 2026 is:", ["₱160,000", "₱190,053", "₱200,000", "₱152,042"], 1, "1,900,526 × 10% = 190,053 (effective interest method).", "FAR1"],
+["FAR", "The carrying amount of the bonds on December 31, 2026 is:", ["₱1,870,473", "₱1,900,526", "₱1,930,579", "₱2,000,000"], 2, "1,900,526 + (190,053 − 160,000) discount amortization = 1,930,579.", "FAR1"],
+["AFAR", "Revenue recognized in Year 1 is:", ["₱3,000,000", "₱4,000,000", "₱1,000,000", "₱12,000,000"], 1, "Progress = 3,000,000 ÷ 9,000,000 = 1/3. Revenue = 1/3 × 12,000,000 = 4,000,000.", "AFAR1"],
+["AFAR", "Progress (percentage of completion) at the end of Year 2 is:", ["60%", "75%", "80%", "100%"], 2, "7,200,000 ÷ (7,200,000 + 1,800,000) = 80%.", "AFAR1"],
+["AFAR", "Gross profit recognized in Year 2 is:", ["₱2,400,000", "₱1,400,000", "₱5,600,000", "₱1,000,000"], 1, "Cumulative GP = 80% × (12,000,000 − 9,000,000) = 2,400,000. Less Year 1 GP 1,000,000 = 1,400,000.", "AFAR1"],
+["MS", "Break-even point in units is:", ["3,200", "5,333", "8,000", "10,000"], 2, "CM per unit = 250 − 150 = 100. 800,000 ÷ 100 = 8,000 units.", "MS1"],
+["MS", "Units needed to earn ₱300,000 after tax:", ["11,000", "12,000", "11,600", "14,000"], 1, "Pre-tax target = 300,000 ÷ (1 − 25%) = 400,000. (800,000 + 400,000) ÷ 100 = 12,000 units.", "MS1"],
+["MS", "If the company sells 10,000 units, the margin of safety ratio is:", ["20%", "25%", "80%", "2,000 units"], 0, "MOS = (10,000 − 8,000) ÷ 10,000 = 20%.", "MS1"]
+].map((r,i)=>({id:i,s:r[0],q:r[1],c:r[2],a:r[3],e:r[4],k:r[5]||""}));
 const TOPIC=[
  "Property, plant & equipment","Financial liabilities (bonds)","Inventories","Inventories","Revenue (PFRS 15)","Leases (PFRS 16)","Investments in associates","Conceptual Framework",
  "Business combinations","Partnership","Long-term construction contracts","Foreign currency transactions","Process costing","Joint arrangements","Consignment","Business combinations",
@@ -320,7 +363,10 @@ const TOPIC=[
  "Cost-volume-profit analysis","Inventory management","Performance measurement","Cost-volume-profit analysis","Cost-volume-profit analysis","Financial statement analysis","Relevant costing","Capital budgeting",
  "Obligations & contracts","Corporation law","Corporation law","Obligations & contracts","Partnership law","Negotiable instruments","Obligations & contracts","Corporation law",
  "Individual income tax","Corporate income tax","Value-added tax","Donor's tax","Estate tax","Value-added tax","Individual income tax","Final tax on passive income"];
+TOPIC.push("Financial liabilities (bonds)","Financial liabilities (bonds)","Financial liabilities (bonds)","Long-term construction contracts","Long-term construction contracts","Long-term construction contracts","Cost-volume-profit analysis","Cost-volume-profit analysis","Cost-volume-profit analysis");
 Q.forEach(q=>q.t=TOPIC[q.id]);
+const WHY=[["Year 2 is 40% of the 720,000 carrying amount after year 1, not this figure.", "That's DDB on cost less residual (1,000,000 → 400,000, then 600,000 × 40%). DDB ignores residual until the floor.", "", "Too high: year 2 is 40% of the 720,000 carrying amount."], ["That applies the 10% nominal rate to the issue price; expense uses the 12% effective rate.", "That's the cash interest (face × 10%), not the interest expense.", "", "That applies 12% to face value; the effective rate applies to the carrying amount (950,000)."], ["NRV (95,000) is below cost (100,000), so a write-down is needed.", "", "That's selling price minus cost; NRV must first deduct the 15,000 costs to complete and sell.", "That's the costs to complete and sell, not the write-down."], ["FIFO is allowed for interchangeable items.", "Weighted average is allowed for interchangeable items.", "Specific identification is required for items that aren't interchangeable.", ""], ["Identifying performance obligations is step 2.", "Determining the transaction price is step 3.", "", "Recognizing revenue is step 5."], ["Straight-line expense only applies to elected short-term or low-value leases.", "", "A lease receivable is the lessor's asset in a finance lease.", "Deferred rent income is a lessor-side item."], ["Dividend income is for investments at cost or fair value, not the equity method.", "", "Dividends are a return of investment, so they reduce the carrying amount.", "OCI holds the investor's share of the associate's OCI, not dividends."], ["Comparability and verifiability are enhancing characteristics.", "", "Timeliness and understandability are enhancing characteristics.", "Materiality is part of relevance, and prudence supports neutrality; neither is fundamental."], ["Consideration plus NCI (6,100,000) exceeds net assets (5,500,000), so there is goodwill.", "That ignores the 1,100,000 NCI.", "", "That's the NCI amount, not goodwill."], ["", "C's credited capital (140,000) is more than his 120,000 investment, so the bonus goes to C.", "C's credit is 1/3 × 420,000 = 140,000, so the bonus is 20,000.", "C's 1/3 share (140,000) differs from his 120,000 investment, so there is a bonus."], ["Gross profit is 25% of the 2,000,000 total expected profit = 500,000.", "", "2,000,000 is the year-1 cost (and the total expected profit), not year-1 gross profit.", "2,500,000 is year-1 revenue, not gross profit."], ["A payable that now costs more pesos to settle is a loss, not a gain.", "", "Monetary items are retranslated at every reporting date, not only at settlement.", "Exchange differences on monetary items go to profit or loss, not OCI."], ["That counts only completed units and ignores ending WIP.", "", "Ending WIP adds 3,000 × 40% = 1,200, not 2,000.", "That treats every unit as fully complete."], ["A joint operation gives rights to the assets and obligations for the liabilities.", "", "A subsidiary needs control by one party, not joint control.", "A structured entity is a design feature, not a type of joint arrangement."], ["The consignee only holds the goods; title stays with the consignor.", "", "Only the owner, the consignor, includes them.", "They're still the consignor's inventory until sold."], ["PFRS 3 doesn't capitalize acquisition costs into goodwill.", "Acquisition-related costs aren't part of the consideration transferred.", "", "Only costs of issuing equity securities are deducted from equity."], ["That multiplies instead of dividing: DR = AR ÷ (IR × CR).", "That's AR ÷ CR only; it ignores inherent risk.", "", "That would need IR × CR of 25%, not 40%."], ["Qualified is for misstatements that are material but not pervasive.", "", "A disclaimer is for being unable to get evidence, not for misstatements.", "An emphasis of matter doesn't modify the opinion and can't fix material misstatements."], ["Qualified applies when possible effects are material but not pervasive.", "Adverse is for misstatements, not scope limitations.", "", "A material scope limitation always modifies the opinion."], ["Higher RMM needs lower detection risk, not higher.", "", "Detection risk must respond to RMM to keep audit risk acceptable.", "Detection risk can be reduced but never removed."], ["Occurrence is tested by vouching from records back to source documents.", "", "Tracing shipments to invoices says nothing about valuation.", "Cut-off is about transactions near period end; this test is broader."], ["Integrity is one of the five fundamental principles.", "Objectivity is one of the five fundamental principles.", "", "Confidentiality is one of the five fundamental principles."], ["", "Confirmation doesn't prove the customer can pay.", "Confirming recorded balances can't reveal unrecorded receivables.", "Presentation is tested by reviewing the FS and disclosures."], ["The auditor gives an opinion; preparing the FS would impair independence.", "", "The BOA regulates the profession; it doesn't prepare FS.", "The SEC regulates filings; it doesn't prepare them."], ["That divides fixed costs by the selling price (600,000 ÷ 50).", "That divides fixed costs by the variable cost (600,000 ÷ 30).", "", "Break-even is 600,000 ÷ the 20 CM per unit = 30,000."], ["That's 360,000 without taking the square root.", "500 is the ordering cost, not the EOQ.", "", "√(2 × 7,200 × 500 ÷ 20) = 600, not 720."], ["That's 12% of income; the capital charge is 12% of operating assets.", "", "240,000 is the required return, not residual income.", "300,000 is operating income before the capital charge."], ["", "That divides by break-even sales; the ratio uses actual sales.", "That's break-even ÷ actual sales, the opposite of the margin of safety.", "500,000 ÷ 2,000,000 is 25%, not 50%."], ["That's income ÷ CM, the formula upside down.", "DOL = 800,000 ÷ 200,000 = 4, not 2.", "", "DOL = 800,000 ÷ 200,000 = 4, not 6."], ["That's CL ÷ CA, the ratio upside down.", "1,500,000 ÷ 600,000 = 2.5, not 1.5.", "", "0.9 looks like working capital (900,000), not the ratio."], ["Avoidable fixed costs differ between the options, so they're relevant.", "Variable production costs are avoided by buying, so they're relevant.", "", "Opportunity costs are relevant to the decision."], ["NPV is negative only when the required rate is above the IRR.", "NPV is zero only at a rate equal to the IRR.", "", "For a normal project, IRR above the required rate means positive NPV."], ["", "Delivery perfects real contracts but isn't required for all contracts.", "Form and registration are needed only in special cases.", "That's a common-law style list, not Art. 1318."], ["An ordinary retail business can be an OPC.", "", "A software startup can be an OPC.", "An estate may form an OPC under Sec. 116."], ["The 50-year term was under the old Corporation Code (BP 68).", "There's no 25-year rule.", "", "The articles may limit the term; the SEC doesn't fix it."], ["Void contracts have defects like an illegal cause or object, not vitiated consent.", "", "Unenforceable covers the Statute of Frauds, no authority, and both parties incapable.", "Rescissible contracts are valid but cause lesion or defraud creditors (Art. 1381)."], ["Art. 1768 keeps its juridical personality despite non-registration.", "", "A partnership doesn't turn into a sole proprietorship.", "Non-registration doesn't make it voidable."], ["This is a requisite under Sec. 1 of the NIL.", "This is a requisite under Sec. 1 of the NIL.", "This is a requisite under Sec. 1 of the NIL.", ""], ["Damages apply when the debtor is at fault or already in delay.", "", "Loss of a determinate thing extinguishes the obligation; it isn't suspended.", "Insurance doesn't change the debtor's obligation under Art. 1262."], ["5 was the minimum under the old Corporation Code.", "11 isn't part of the rule.", "", "The RCC caps incorporators at 15."], ["22,500 + 20% of the 200,000 excess = 62,500.", "", "That's a flat 15% of 600,000; the table doesn't work that way.", "102,500 is the fixed tax at ₱800,000, a higher bracket."], ["15% isn't a CREATE corporate rate.", "", "25% is the regular rate, but this corporation qualifies for 20%.", "30% was the rate before CREATE."], ["That's 10% of the amount; VAT-inclusive amounts use 12/112.", "", "That's 12% of 1,120,000, treating it as VAT-exclusive.", "1,120,000 × 12/112 = 120,000, not 100,000."], ["", "That taxes the full 1,000,000; the first 250,000 a year is exempt.", "That's 6% of 250,000, the exempt part.", "Gifts over 250,000 a year are taxable."], ["10,000,000 × 6% = 600,000, not 500,000.", "", "That's 10%, not the 6% TRAIN rate.", "That's 12%, not the 6% TRAIN rate."], ["1,919,500 was the threshold before TRAIN.", "2,500,000 isn't a VAT threshold.", "", "5,000,000 isn't the VAT threshold."], ["30,000 was the ceiling under RA 7833 (1994).", "82,000 was the ceiling before TRAIN.", "", "250,000 is the income tax exemption, not the bonus ceiling."], ["10% is the final tax on cash dividends to residents.", "15% was the FCDU rate before CMEPA.", "", "25% applies to nonresident aliens not engaged in business."], ["", "That's face value; bonds issue below face when the market rate is above the nominal rate.", "That subtracts the interest payments from face value instead of discounting.", "That's a midpoint guess, not the present value of the cash flows."], ["That's the cash interest (face × 8%), not the expense.", "", "That's face × 10%; the rate applies to the carrying amount.", "That's the carrying amount × 8%; the expense uses the effective rate."], ["That subtracts the amortization; a discount's amortization increases the carrying amount.", "That's the issue price, before amortization.", "", "The bonds reach face value only at maturity."], ["That's the Year 1 cost, not revenue.", "", "That's the Year 1 gross profit.", "Revenue is recognized over time, not all at once."], ["That divides Year 2's costs only by total costs.", "That's not cumulative cost ÷ total estimated cost.", "", "The contract still has 1,800,000 of costs to go."], ["That's cumulative gross profit; subtract Year 1's 1,000,000.", "", "That's Year 2 revenue (9,600,000 − 4,000,000).", "That's Year 1 gross profit."], ["That divides fixed costs by the selling price.", "That divides fixed costs by the variable cost.", "", "That's not where total CM equals fixed costs."], ["That uses 300,000 before converting it to a pre-tax amount.", "", "That grosses up incorrectly; divide by (1 − tax rate).", "That doesn't match (800,000 + 400,000) ÷ 100."], ["", "That divides by break-even units instead of actual units.", "That's break-even ÷ actual, the opposite.", "That's the margin of safety in units, not the ratio."]];
+const CASES={"FAR1": {"s": "FAR", "t": "Bonds payable", "x": "On January 1, 2026, an entity issues 3-year bonds with a face amount of ₱2,000,000 and an 8% nominal rate, paid every December 31. The market (effective) rate is 10%. Present value factors at 10%: ₱1 in 3 periods = 0.751315; ordinary annuity of ₱1 for 3 periods = 2.486852."}, "AFAR1": {"s": "AFAR", "t": "Construction contract (over time)", "x": "A contractor signs a ₱12,000,000 fixed-price contract and measures progress with the cost-to-cost method. Year 1: costs incurred ₱3,000,000; estimated costs to complete ₱6,000,000. Year 2: cumulative costs incurred ₱7,200,000; estimated costs to complete ₱1,800,000."}, "MS1": {"s": "MS", "t": "Cost-volume-profit", "x": "A company sells one product at ₱250 per unit. Variable cost is ₱150 per unit and fixed costs are ₱800,000 a year. The income tax rate is 25%."}};
 // Short notes from Chlyde, shown on finishing a quiz or mock exam. Empty = hidden.
 const LOVE_DEF={
  good:["Congrats hun!!!!!!😁","Galing ng vove ko 😍","Pahinga ka muna saglit 😘","I love youuuuu ❤️","Baka future CPA ko yan 🥰","What if hun time name veve 😉"],
@@ -369,7 +415,7 @@ const F=[
 
 const KEY="cpale-rev-v1";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-function fill(o){o.stats=o.stats||{};o.missed=o.missed||[];o.last=o.last||{};o.srs=o.srs||{};o.flags=o.flags||[];o.notes=o.notes||{};o.days=o.days||{};o.goal=o.goal||20;o.exam=o.exam||"";o.mocks=o.mocks||[];return o}
+function fill(o){o.stats=o.stats||{};o.missed=o.missed||[];o.last=o.last||{};o.srs=o.srs||{};o.flags=o.flags||[];o.notes=o.notes||{};o.days=o.days||{};o.goal=o.goal||20;o.exam=o.exam||"";o.mocks=o.mocks||[];o.time=o.time||{};o.qt=o.qt||{};o.badges=o.badges||[];return o}
 fill(st);
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -383,7 +429,7 @@ function record(q,ok){
   const T=TODAY();st.last[q.id]=ok;
   if(!ok){if(!st.missed.includes(q.id))st.missed.push(q.id);st.srs[q.id]={step:0,due:T+GAPS[0]}}
   else if(st.srs[q.id]&&st.srs[q.id].due<=T){const s=st.srs[q.id].step+1;if(s>=GAPS.length)delete st.srs[q.id];else st.srs[q.id]={step:s,due:T+GAPS[s]}}
-  const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();
+  const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();setTimeout(checkBadges,400);
 }
 let loveMsg="",loveSig="";
 function loveNote(good){const L=LOVE_DEF[good?"good":"tough"];loveMsg=L[Math.random()*L.length|0];loveSig=LOVE_DEF.sig[Math.random()*LOVE_DEF.sig.length|0];return `<p class="lovenote" data-love><span></span><b></b></p>`}
@@ -397,13 +443,16 @@ const inSub=x=>subj==="ALL"||x.s===subj;
 
 $("#subs").innerHTML=["ALL",...Object.keys(SUBJ)].map(k=>`<button class="chip" data-s="${k}" title="${SUBJ[k]||"All subjects"}">${k==="ALL"?"All":k}</button>`).join("");
 
-const TABOF={due:"today",topic:"quiz"};
+const TABOF={due:"today",topic:"quiz",plan:"today",case:"today",challenge:"today"};
+const LBL={missed:"Review",due:"Review",plan:"Plan",case:"Case",challenge:"Challenge"};
+const BACK=["due","plan","case","challenge"];
 function plain(){sheet.classList.remove("fixed");document.body.classList.remove("cv")}
 function start(){
   i=0;picked=null;score=0;flip=false;
   const pv=mode==="progress";
   sheet.hidden=pv;$("#pview").hidden=!pv;
-  $("#subs").hidden=["progress","missed","today","due"].includes(mode)||(mode==="mock"&&mk.run);
+  $("#subs").hidden=["progress","missed","today",...BACK].includes(mode)||(mode==="mock"&&mk.run);
+  if(mode!=="cards")stopSpeak();
   document.querySelectorAll("[data-m]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===(TABOF[mode]||mode)));
   document.querySelectorAll("[data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===subj));
   if(pv){document.body.classList.remove("cv");prog();return}
@@ -411,7 +460,7 @@ function start(){
   if(mode==="missed"){board();return}
   if(mode==="ref"){reference();return}
   if(mode==="mock"){if(mk.run)render();else mockHome();return}
-  if(mode==="due")return;
+  if(BACK.includes(mode))return;
   if(mode==="quiz"||mode==="topic")list=shuf(Q.filter(inSub));
   else list=shuf(F.filter(inSub));
   render();
@@ -454,38 +503,42 @@ function render(){
     if(mode==="cards"){sheet.innerHTML=`<div class="end"><div class="big">${list.length}</div><h2>cards done</h2><p>Nice work. Shuffle and go again, or test yourself.</p><div class="row" style="justify-content:center"><button class="btn" data-go="again">Shuffle again</button><button class="btn alt" data-go="quiz">Take the quiz</button></div></div>`;return}
     if(mode==="missed"&&list.length===1){board();return}
     if(mode==="due"&&!list.length){today();return}
-    const p=Math.round(score/list.length*100);
-    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${mode==="due"?`<button class="btn" data-go="today">Back to Today</button>`:mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div>${loveNote(p>=75)}</div>`;fillLove();return}
+    const p=Math.round(score/list.length*100);if(mode==="challenge")clearChallenge();checkBadges();
+    sheet.innerHTML=`<div class="end"><div class="big">${score}/${list.length}</div><h2>${p>=75?"Passing territory. Laban!":p>=50?"Getting there.":"Keep going, it sticks with practice."}</h2><p>${p}% correct. To pass the board: 75% general average, no subject below 65%.</p><div class="row" style="justify-content:center">${BACK.includes(mode)?`<button class="btn" data-go="today">Back to Today</button>`:mode==="missed"?`<button class="btn" data-go="missed">Back to my misses</button>`:`<button class="btn" data-go="again">Try again</button><button class="btn alt" data-go="missed">Review my misses</button>`}</div>${loveNote(p>=75)}</div>`;fillLove();return}
   if(mode==="cards"){const c=list[i];
     sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${c.s}</span> ${SUBJ[c.s]}</span><span>Card ${i+1} of ${list.length}</span></div>
     <div class="card${flip?" f":""}" id="card" role="button" tabindex="0" aria-label="Flip card"><div class="inner"><div class="face"><h3></h3></div><div class="face back"><p></p></div></div></div>
-    <p class="hint">Tap to flip · swipe for next</p></div>
+    <p class="hint">Tap to flip · swipe for next</p>${canSpeak?`<div class="lrow"><button class="mini" data-say>Listen</button><button class="mini" data-auto aria-pressed="${autoPlay}">Auto-play</button></div>`:""}</div>
     <div class="nav"><button class="btn alt" data-go="prev" ${i?"":"disabled"}>Previous</button><div class="row"><button class="btn alt" data-go="later">Again later</button><button class="btn" data-go="next">Got it</button></div></div>`;
     sheet.querySelector("h3").textContent=c.f;sheet.querySelector(".back p").textContent=c.b;return}
   const q=list[i];
-  sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="mr"><span class="cnt">${rv?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span>${flagBtn(q.id)}</span></div>
-   <p class="q"></p><div class="ch">${(perm=shuf(q.c.map((_,k)=>k))).map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
-   <div class="ex"><strong></strong><span></span><p class="mynote"></p>
+  sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="mr"><span class="cnt">${LBL[mode]||"Question"} ${i+1} of ${list.length} · Score ${score}</span>${flagBtn(q.id)}</span></div>
+   ${q.k?`<div class="case"><b>Case: ${CASES[q.k].t}</b><span data-cx></span></div>`:""}<p class="q"></p><div class="ch">${(perm=shuf(q.c.map((_,k)=>k))).map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
+   <div class="ex"><strong></strong><span></span><p class="mynote"></p><details class="why"><summary>Why the other choices are wrong</summary><ul></ul></details>
      <div class="exa"><button class="mini" data-guess>I guessed</button><button class="mini" data-note>${st.notes[q.id]?"Edit my note":"Add a note"}</button></div>
      <div class="ned" hidden><textarea aria-label="My note for this question" placeholder="e.g. remember: tracing = completeness"></textarea><div class="row"><button class="mini" data-nsave>Save note</button><button class="mini" data-ncancel>Cancel</button></div></div></div></div>
    <div class="nav"><button class="mini cb" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><span class="hint tch" style="margin:0">Swipe left for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
-  sheet.querySelector(".q").textContent=q.q;
+  sheet.querySelector(".q").textContent=q.q;if(q.k)sheet.querySelector("[data-cx]").textContent=CASES[q.k].x;
   sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
+  qStart=performance.now();
 }
 function answer(k){
   if(picked!==null||mode==="cards")return;const q=list[i];picked=k;const ok=perm[k]===q.a,shown=perm.indexOf(q.a);
   if(ok)score++;record(q,ok);
+  const dt=Math.min(900,(performance.now()-qStart)/1000);st.qt[q.id]=Math.round(dt);const tm=st.time[q.s]=st.time[q.s]||{n:0,s:0};tm.n++;tm.s+=dt;save();
+  const why=WHY[q.id]||[];sheet.querySelector(".why ul").innerHTML=perm.map((o,k)=>o===q.a||!why[o]?"":`<li><b>${"ABCD"[k]}</b><span data-w="${o}"></span></li>`).join("");
+  sheet.querySelectorAll("[data-w]").forEach(el=>el.textContent=why[+el.dataset.w]);if(!sheet.querySelector(".why li"))sheet.querySelector(".why").remove();
   sheet.querySelectorAll(".ch button").forEach((b,j)=>{b.disabled=true;if(j===shown)b.classList.add("ok");else if(j===k)b.classList.add("no")});
   const ex=sheet.querySelector(".ex");ex.classList.add("show");
   ex.querySelector("strong").textContent=ok?"Correct.":"Not quite. Answer: "+"ABCD"[shown];
   ex.querySelector("span").textContent=q.e;
-  sheet.querySelector(".cnt").textContent=`${mode==="missed"||mode==="due"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}`;
+  sheet.querySelector(".cnt").textContent=`${LBL[mode]||"Question"} ${i+1} of ${list.length} · Score ${score}`;
   sheet.querySelector(".mynote").textContent=st.notes[q.id]?"My note: "+st.notes[q.id]:"";
   if(!ok)sheet.querySelector("[data-guess]").remove();
   const n=sheet.querySelector("[data-go=next]");n.disabled=false;n.focus({preventScroll:true});requestAnimationFrame(fitAnswer);
   prog();
 }
-let anim=0,busy=false,gliding=false,following=false;
+let anim=0,busy=false,gliding=false,following=false,qStart=0;
 const room=hh=>{root.style.setProperty("--below",Math.max(40,Math.ceil((innerHeight-(hh??sheet.offsetHeight))/2))+"px")};
 const root=document.documentElement;
 const centerY=()=>{const r=sheet.getBoundingClientRect();return scrollY+r.top-Math.max(12,(innerHeight-r.height)/2)};
@@ -543,6 +596,7 @@ function fitAnswer(){
   });
 }
 function go(a){
+  if(mode==="cards"&&!autoPlay&&canSpeak)speechSynthesis.cancel();
   if(a==="next")turn(()=>{i++;picked=null;flip=false});
   else if(a==="prev")turn(()=>{i=Math.max(0,i-1);flip=false});
   else if(a==="later")turn(()=>{list.push(list[i]);i++;flip=false});
@@ -554,7 +608,7 @@ function go(a){
 const FLAGSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="currentColor"/></svg>',FLAGO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 function flagBtn(id){const on=st.flags.includes(id);return `<button class="flag" data-flag="${id}" aria-pressed="${on}" aria-label="${on?"Remove flag":"Flag this question"}">${on?FLAGSVG:FLAGO}</button>`}
 function topicStats(k){const m={};Q.filter(x=>!k||x.s===k).forEach(x=>{const t=m[x.s+"|"+x.t]=m[x.s+"|"+x.t]||{s:x.s,t:x.t,n:0,c:0,tried:0,ids:[]};t.n++;t.ids.push(x.id);if(x.id in st.last){t.tried++;if(st.last[x.id])t.c++}});return Object.values(m)}
-function topicRows(k){return `<div style="width:100%">${topicStats(k).map(t=>`<div class="wk"><b style="font-family:inherit;font-weight:600">${t.t}</b><span>${t.tried?`${t.c}/${t.n} correct`:"not tried"}</span></div>`).join("")}</div>`}
+function topicRows(k){return `<div style="width:100%">${topicStats(k).map(t=>{const sp=topicSpeed(t);return `<div class="wk"><b style="font-family:inherit;font-weight:600">${t.t}${sp&&sp>PACE?`<span class="slow">slow · ${fmt(sp)}</span>`:""}</b><span>${t.tried?`${t.c}/${t.n} correct`:"not tried"}</span></div>`}).join("")}</div>`}
 function weakTopics(){return topicStats().filter(t=>t.tried&&t.c<t.n).sort((a,b)=>a.c/a.n-b.c/b.n||b.tried-a.tried).slice(0,4)}
 
 // ---- Today ----
@@ -566,6 +620,7 @@ function today(){
   for(let d=start;d<=T;d++){const c=st.days[nstr(d)]||0;cells+=`<i class="${c>=g?"l2":c?"l1":""}${d===T?" now":""}" title="${nstr(d)}: ${c} answered"></i>`}
   sheet.innerHTML=`<div class="mh"><div><h2>Today</h2><p>${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}</p></div></div>
   <div class="tg">
+   <section class="tc"><h3>Today's plan</h3>${planCard()}</section>
    <section class="tc"><h3>Board exam countdown</h3>${left===null?`<p>Set your exam date to see how many days you have left.</p>`:left>=0?`<div class="big">${left}</div><p>day${left===1?"":"s"} until ${new Date(st.exam+"T00:00").toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</p>`:`<p>Your exam date has passed. Set the next one below.</p>`}
      <div class="tin"><input type="date" id="exd" value="${st.exam}" aria-label="Exam date"><button class="mini" data-go="exsave">Save date</button></div></section>
    <section class="tc"><h3>Daily goal</h3><div class="big">${done}<span style="font-size:.45em;color:var(--mute)"> / ${g}</span></div>
@@ -578,6 +633,8 @@ function today(){
    <section class="tc"><h3>Streak</h3><div class="big">${sk}</div><p>day${sk===1?"":"s"} in a row meeting your goal</p>
      <div class="cal" aria-label="Last 8 weeks of practice">${cells}</div>
      <div class="lgd"><span><i style="background:var(--g2)"></i>none</span><span><i class="l1" style="background:light-dark(#8fc4ae,#2f6b58)"></i>some</span><span><i style="background:light-dark(#0f5c4a,#4fb894)"></i>goal met</span></div></section>
+   <section class="tc"><h3>Focus timer</h3><div id="fcard">${focusCard()}</div></section>
+   <section class="tc"><h3>Case problems</h3><p>One scenario, several linked questions, like the board's FAR, AFAR and MS problems.</p>${Object.keys(CASES).map(k=>`<div class="wk"><div><b>${CASES[k].t}</b><br><span>${CASES[k].s} · ${Q.filter(x=>x.k===k).length} questions</span></div><button class="mini" data-case="${k}">Start</button></div>`).join("")}</section>
    <section class="tc"><h3>Weakest topics</h3>${wt.length?wt.map((t,n)=>`<div class="wk"><div><b>${t.t}</b><br><span>${t.s} · ${t.c}/${t.n} correct</span></div><button class="mini" data-topic="${n}">Practice</button></div>`).join(""):`<p>Answer a few questions and your weakest topics will show up here.</p>`}</section>
   </div>`;
   today.wt=wt;
@@ -609,9 +666,9 @@ function renderMock(){
   sheet.classList.add("fixed");document.body.classList.add("cv");if(!busy)requestAnimationFrame(()=>room());
   sheet.innerHTML=`<div class="body"><div class="bar"><i style="width:${Math.round((mk.list.length-un)/mk.list.length*100)}%"></i></div>
    <div class="meta"><span><span class="tag">${q.s}</span> Item ${i+1} of ${mk.list.length}</span><span class="tmr">${fmt((mk.end-Date.now())/1000)} left</span></div>
-   <p class="q"></p><div class="ch">${perm.map((c,k)=>`<button data-mk="${k}" class="${sel===c?"sel":""}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div></div>
+   ${q.k?`<div class="case"><b>Case: ${CASES[q.k].t}</b><span data-cx></span></div>`:""}<p class="q"></p><div class="ch">${perm.map((c,k)=>`<button data-mk="${k}" class="${sel===c?"sel":""}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div></div>
    <div class="nav"><div class="row"><button class="mini cb" data-calc aria-label="Calculator" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8" y="6" width="8" height="3" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="9" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><circle cx="9" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/></g></svg></button><button class="btn alt" data-go="mprev" ${i?"":"disabled"}>Previous</button></div><div class="row"><button class="btn alt" data-go="msubmit">${mk.sub?`Submit with ${un} unanswered?`:"Submit"}</button>${last?"":`<button class="btn" data-go="mnext">Next</button>`}</div></div>`;
-  sheet.querySelector(".q").textContent=q.q;sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
+  sheet.querySelector(".q").textContent=q.q;if(q.k)sheet.querySelector("[data-cx]").textContent=CASES[q.k].x;sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
 }
 function mockPick(k){mk.ans[i]=perm[k];sheet.querySelectorAll(".ch button").forEach((b,j)=>b.classList.toggle("sel",j===k));
   const un=mk.ans.filter(a=>a===null).length;sheet.querySelector(".bar i").style.width=Math.round((mk.list.length-un)/mk.list.length*100)+"%"}
@@ -644,19 +701,102 @@ function reference(){
   plain();list=[];
   const items=F.filter(inSub);
   sheet.innerHTML=`<div class="mh"><div><h2>Reference</h2><p>${subj==="ALL"?"Formulas, rules and tables for all subjects.":SUBJ[subj]+": formulas, rules and tables."} Pick a subject above to narrow it down.</p></div></div>
+   <div class="row" style="margin-bottom:8px"><button class="btn alt" data-go="print">Print or save as PDF</button></div>
    <input class="rsearch" type="search" id="rq" placeholder="Search, e.g. VAT, EOQ, goodwill" aria-label="Search reference">
    <div id="rlist">${items.map(c=>`<section class="rsec" data-r="${c.id}"><h3><span class="tag">${c.s}</span> <span data-rt></span></h3><p data-rb></p></section>`).join("")}</div>`;
   sheet.querySelectorAll(".rsec").forEach(el=>{const c=F[+el.dataset.r];el.querySelector("[data-rt]").textContent=c.f;el.querySelector("[data-rb]").textContent=c.b});
 }
 
+// ---- Today's plan ----
+function subjAcc(k){const it=Q.filter(x=>x.s===k),tr=it.filter(x=>x.id in st.last);return tr.length?tr.filter(x=>st.last[x.id]).length/tr.length:.5}
+function makePlan(){
+  const due=dueIds().slice(0,10),rest=Math.max(5,st.goal-due.length),used=new Set(due);
+  const order=Object.keys(SUBJ).sort((a,b)=>subjAcc(a)-subjAcc(b)),picks=[];
+  const pick=(k,n)=>{const it=Q.filter(x=>x.s===k&&!used.has(x.id));const rank=x=>!(x.id in st.last)?0:st.last[x.id]?2:1;
+    const out=shuf(it).sort((a,b)=>rank(a)-rank(b)).slice(0,n);out.forEach(x=>used.add(x.id));return out.map(x=>x.id)};
+  const n1=Math.ceil(rest*.6),a=pick(order[0],n1),b=pick(order[1],rest-a.length);
+  return {ids:[...shuf(due),...shuf([...a,...b])],parts:[due.length?[due.length+" due"]:null,a.length?[a.length+" "+order[0]]:null,b.length?[b.length+" "+order[1]]:null].filter(Boolean).map(x=>x[0])};
+}
+function planCard(){const pl=makePlan();today.plan=pl;const left=st.exam?dnum(st.exam)-TODAY():null;
+  return `<div class="big" style="font-size:clamp(28px,5vw,36px)">${pl.parts.join(" · ")||"All caught up"}</div><p>A mix of reviews that are due and your two weakest subjects, sized to your daily goal.</p>
+   ${left!==null&&left>=0&&left<=30?`<p>Your exam is close. Try a mock exam today too.</p>`:""}<div class="tin"><button class="btn" data-go="plango" ${pl.ids.length?"":"disabled"}>Start today's plan</button></div>`}
+
+// ---- Speed ----
+const PACE=SEC_PER_ITEM;
+function subjSpeed(k){const t=st.time[k];return t&&t.n?t.s/t.n:null}
+function topicSpeed(t){const v=t.ids.map(id=>st.qt[id]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+
+// ---- Milestones ----
+const totalDone=()=>Object.values(st.days).reduce((a,b)=>a+b,0);
+const subjPct=k=>{const it=Q.filter(x=>x.s===k);return it.filter(x=>st.last[x.id]===true).length/it.length*100};
+const BADGES=[
+ ...[50,100,250,500,1000].map(n=>({k:"n"+n,t:n+" questions answered",f:()=>totalDone()>=n})),
+ ...[3,7,14,30].map(n=>({k:"s"+n,t:n+"-day streak",f:()=>streak()>=n})),
+ ...Object.keys(SUBJ).map(k=>({k:"p"+k,t:k+" at 75%",f:()=>subjPct(k)>=75})),
+ {k:"m1",t:"Passed a mock exam",f:()=>st.mocks.some(m=>m.ok)}];
+function checkBadges(){const fresh=BADGES.filter(b=>!st.badges.includes(b.k)&&b.f());if(!fresh.length)return;fresh.forEach(b=>st.badges.push(b.k));save();
+  const L=LOVE_DEF,msg=L.good[Math.random()*L.good.length|0],sig=L.sig[Math.random()*L.sig.length|0];
+  toast(`Milestone: ${fresh[0].t}${fresh.length>1?` (+${fresh.length-1} more)`:""}`,msg,"from "+sig);if(mode==="progress")prog()}
+let tt=0;function toast(h3,p,small){const t=$("#toast");t.innerHTML="<h3></h3><p></p><small></small>";t.querySelector("h3").textContent=h3;t.querySelector("p").textContent=p;t.querySelector("small").textContent=small||"";
+  t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),6000)}
+
+// ---- Focus timer ----
+const FKEY="cpale-focus";let FO={};try{FO=JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){}
+const fsave=()=>{try{localStorage.setItem(FKEY,JSON.stringify(FO))}catch(e){}};
+const fleft=()=>FO.paused?FO.left:Math.max(0,(FO.end-Date.now())/1000);
+function focusCard(){
+  if(!FO.phase)return `<p>Study in focused blocks, then rest your eyes.</p><div class="tin"><button class="btn" data-focus="25">25 min</button><button class="btn alt" data-focus="50">50 min</button></div>`;
+  return `<div class="big" id="fbig">${fmt(fleft())}</div><p>${FO.phase==="focus"?`Focus · ${FO.len} minutes, then a ${FO.len>=50?10:5}-minute break`:"Break · rest your eyes, stretch, drink water"}</p>
+   <div class="tin"><button class="btn alt" data-fpause>${FO.paused?"Resume":"Pause"}</button><button class="btn alt" data-fstop>Stop</button></div>`}
+function focusStart(min){FO={phase:"focus",len:min,end:Date.now()+min*60000};fsave();focusTick();if(mode==="today")$("#fcard").innerHTML=focusCard()}
+function focusStop(){FO={};fsave();focusTick();if(mode==="today")$("#fcard").innerHTML=focusCard()}
+function overlay(html){$("#ovp").innerHTML=html;$("#ovl").hidden=false}
+function focusTick(){const pill=$("#fpill");
+  if(!FO.phase){pill.classList.remove("on");return}
+  const l=fleft();pill.classList.add("on");pill.textContent=(FO.phase==="focus"?"Focus ":"Break ")+fmt(l);
+  const fb=$("#fbig");if(fb)fb.textContent=fmt(l);
+  if(l<=0&&!FO.paused){
+    const all=[...LOVE_DEF.good,...LOVE_DEF.tough],msg=all[Math.random()*all.length|0],sig=LOVE_DEF.sig[Math.random()*LOVE_DEF.sig.length|0];
+    if(FO.phase==="focus"){const b=FO.len>=50?10:5;FO={phase:"break",len:FO.len,end:Date.now()+b*60000};fsave();
+      overlay(`<h2>Break time</h2><p>Rest your eyes for ${b} minutes. Look at something far away, stretch, drink water.</p><p class="lovenote"><span></span><b></b></p><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-oclose>OK</button><button class="btn alt" data-fskip>Skip break</button></div>`);
+      $("#ovp .lovenote span").textContent=msg;$("#ovp .lovenote b").textContent="from "+sig;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+    else{FO={};fsave();overlay(`<h2>Break's over</h2><p>Ready for another round?</p><div class="row" style="justify-content:center"><button class="btn" data-focus="${25}">Start 25 min</button><button class="btn alt" data-oclose>Not now</button></div>`)}
+    if(mode==="today")$("#fcard").innerHTML=focusCard();focusTick()}}
+setInterval(focusTick,1000);
+
+// ---- Listen mode (flashcards) ----
+const canSpeak="speechSynthesis" in window;let autoPlay=false;
+const spoken=s=>s.replace(/₱\s?([\d,.]+)\s?(k|M)?/g,(m,n,u)=>n+(u==="k"?" thousand":u==="M"?" million":"")+" pesos").replace(/≤/g," up to ").replace(/→/g,", then ").replace(/×/g," times ").replace(/÷/g," divided by ").replace(/−/g," minus ").replace(/\n/g,". ");
+function say(text){return new Promise(r=>{if(!canSpeak)return r();const u=new SpeechSynthesisUtterance(spoken(text));u.rate=.95;u.lang="en-US";u.onend=u.onerror=()=>r();speechSynthesis.speak(u)})}
+function stopSpeak(){autoPlay=false;if(canSpeak)speechSynthesis.cancel();const a=sheet.querySelector("[data-auto]");if(a)a.setAttribute("aria-pressed","false")}
+async function readCard(){if(mode!=="cards"||i>=list.length)return;const c=list[i],me=i;speechSynthesis.cancel();
+  const card=$("#card");if(card&&flip){flip=false;card.classList.remove("f")}
+  await say(c.f);if(mode!=="cards"||i!==me)return;await wait(500);
+  const cd=$("#card");if(cd){flip=true;cd.classList.add("f")}await say(c.b);
+  if(autoPlay&&mode==="cards"&&i===me){await wait(1500);if(autoPlay&&i===me&&i<list.length-1){go("next");await wait(700);readCard()}else stopSpeak()}}
+
+// ---- Challenge links ----
+let CH=null;
+function parseChallenge(){const m=location.hash.match(/^#challenge=(.*)$/);if(!m)return null;const sp=new URLSearchParams(m[1].replace(/^([^&]*)/,"q=$1"));
+  const ids=(sp.get("q")||"").split(".").map(Number).filter(n=>Number.isInteger(n)&&Q[n]);if(!ids.length)return null;return {ids,msg:sp.get("m")||"",from:sp.get("f")||"Chlyde"}}
+function clearChallenge(){CH=null;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+function challengeIntro(){mode="challenge";start();plain();
+  sheet.innerHTML=`<div class="end"><h2>A challenge from <span data-chf></span></h2><p>${CH.ids.length} question${CH.ids.length>1?"s":""} picked just for you.</p><div class="chin" data-chm></div><button class="btn" data-go="chgo">Start the challenge</button></div>`;
+  sheet.querySelector("[data-chf]").textContent=CH.from;const m=sheet.querySelector("[data-chm]");if(CH.msg)m.textContent=CH.msg;else m.remove()}
+function chBuilder(){const s=$("#chs");if(!s.options.length)s.innerHTML=Object.keys(SUBJ).map(k=>`<option value="${k}">${k} · ${SUBJ[k]}</option>`).join("");
+  const k=s.value,sel=new Set(chBuilder.sel||[]);$("#chl").innerHTML=Q.filter(x=>x.s===k).map(x=>`<label><input type="checkbox" value="${x.id}" ${sel.has(x.id)?"checked":""}><span data-cq="${x.id}"></span></label>`).join("");
+  $("#chl").querySelectorAll("[data-cq]").forEach(el=>el.textContent=Q[+el.dataset.cq].q)}
+chBuilder.sel=[];
+
 function prog(){
   const all=Q.length,allOk=Q.filter(x=>st.last[x.id]===true).length;
+  $("#badges").innerHTML=BADGES.map(b=>`<span class="bdg ${st.badges.includes(b.k)?"on":""}">${b.t}</span>`).join("");chBuilder();
   $("#ptot").innerHTML=`<b>${allOk}/${all}</b><span>correct overall · ${Math.round(allOk/all*100)}%</span>`;
   $("#prog").innerHTML=Object.keys(SUBJ).map(k=>{
     const it=Q.filter(x=>x.s===k),t=it.length,c=it.filter(x=>st.last[x.id]===true).length,w=it.filter(x=>st.last[x.id]===false).length,p=Math.round(c/t*100);
     const mw=missItems(k).length;
     return `<div class="pr" data-open="${k}" role="button" tabindex="0" aria-expanded="false"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
-      <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}
+      <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}${subjSpeed(k)?`<br><span class="spd">avg ${fmt(subjSpeed(k))} per question · board pace ${fmt(PACE)}</span>`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}
       <div class="pa">${topicRows(k)}<button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button>${mw?`<button class="btn alt" data-act="miss:${k}">Review ${k} misses (${mw})</button>`:""}</div></div>`}).join("");
 }
 function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>{delete st.last[id];delete st.srs[id]});st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
@@ -685,6 +825,17 @@ document.addEventListener("click",e=>{
     sheet.querySelector(".ned").hidden=true;sheet.querySelector(".mynote").textContent=v?"My note: "+v:"";sheet.querySelector("[data-note]").textContent=v?"Edit my note":"Add a note"}
   else if(b.dataset.topic){const t=today.wt[+b.dataset.topic];mode="topic";start();list=shuf(t.ids.map(id=>Q[id]));i=0;render();const r=sheet.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)recenter()}
   else if(b.dataset.go==="duego"){mode="due";start();review(shuf(dueIds()))}
+  else if(b.dataset.go==="plango"){const pl=today.plan||makePlan();mode="plan";start();review(pl.ids)}
+  else if(b.dataset.case){mode="case";start();review(Q.filter(x=>x.k===b.dataset.case).map(x=>x.id))}
+  else if(b.dataset.go==="chgo"){const ids=CH.ids;review(ids)}
+  else if(b.dataset.go==="print"){try{window.print()}catch(e){}}
+  else if(b.dataset.focus){$("#ovl").hidden=true;focusStart(+b.dataset.focus)}
+  else if("fpause" in b.dataset){if(FO.paused){FO.end=Date.now()+FO.left*1000;delete FO.paused;delete FO.left}else{FO.left=fleft();FO.paused=true}fsave();focusTick();$("#fcard").innerHTML=focusCard()}
+  else if("fstop" in b.dataset)focusStop();
+  else if("fskip" in b.dataset){$("#ovl").hidden=true;FO.end=Date.now();fsave();focusTick()}
+  else if("oclose" in b.dataset)$("#ovl").hidden=true;
+  else if("say" in b.dataset){autoPlay=false;readCard()}
+  else if("auto" in b.dataset){autoPlay=!autoPlay;b.setAttribute("aria-pressed",autoPlay);if(autoPlay)readCard();else stopSpeak()}
   else if(b.dataset.go==="exsave"){const v=$("#exd").value;st.exam=v||"";save();today()}
   else if(b.dataset.go==="gsave"){const v=Math.round(+$("#gin").value);if(v>=1&&v<=500){st.goal=v;save()}today()}
   else if(b.dataset.go==="mstart")mockStart();
@@ -732,6 +883,16 @@ $("#theme").addEventListener("click",()=>{const t=curTheme()==="dark"?"light":"d
   root.classList.add("tfade");apply();setTimeout(()=>root.classList.remove("tfade"),500)});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",paintTheme);
 paintTheme();
+$("#toast").addEventListener("click",()=>$("#toast").classList.remove("show"));
+$("#ovl").addEventListener("click",e=>{if(e.target.id==="ovl")$("#ovl").hidden=true});
+// challenge builder
+$("#chs").addEventListener("change",chBuilder);
+$("#chl").addEventListener("change",e=>{const id=+e.target.value,s=new Set(chBuilder.sel);e.target.checked?s.add(id):s.delete(id);chBuilder.sel=[...s];$("#chmsg").textContent=s.size?`${s.size} selected`:""});
+$("#chmk").addEventListener("click",async()=>{const ids=chBuilder.sel;if(!ids.length){$("#chmsg").textContent="Pick at least one question.";return}
+  const q="#challenge="+ids.join(".")+"&m="+encodeURIComponent($("#chm").value.trim())+"&f="+encodeURIComponent($("#chf").value.trim()||"Chlyde");
+  const url=location.origin+location.pathname+q,o=$("#chout");o.value=url;o.hidden=false;
+  try{await navigator.clipboard.writeText(url);$("#chmsg").textContent="Link copied. Send it to her."}catch(e){o.select();$("#chmsg").textContent="Copy the link above and send it to her."}});
+addEventListener("hashchange",()=>{const c=parseChallenge();if(c){CH=c;challengeIntro()}});
 // reference search
 sheet.addEventListener("input",e=>{if(e.target.id!=="rq")return;const v=e.target.value.toLowerCase().trim();
   sheet.querySelectorAll(".rsec").forEach(el=>{el.hidden=!!v&&!el.textContent.toLowerCase().includes(v)})});
@@ -773,7 +934,8 @@ $("#xload").addEventListener("click",()=>{const b=$("#xload"),v=$("#xin").value.
   if(!o||typeof o!=="object"){$("#xmsg").textContent="That code doesn't look right. Copy it again from the other device.";return}
   if(!b.dataset.c){b.dataset.c=1;b.textContent="Replace progress on this device?";return}
   delete b.dataset.c;b.textContent="Load this code";Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,fill(o));save();$("#xin").value="";$("#xmsg").textContent="Progress loaded.";prog()});
-start();room();prog();
+start();room();prog();focusTick();
+{const c=parseChallenge();if(c){CH=c;challengeIntro()}}
 }
 </script>
 </body>

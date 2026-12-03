@@ -2,14 +2,15 @@
 
 Practice questions and flashcards for the Philippine CPA Licensure Examination, covering FAR, AFAR, Auditing, Management Services, RFBT and Taxation.
 
-- **Today**: exam countdown, daily goal, streak calendar, questions due for review, weakest topics
-- **Quiz** with shuffled choices, explanations, flags, personal notes and an "I guessed" button
-- **Flashcards** for formulas, rules and tax tables
+- **Today**: a daily plan, exam countdown, daily goal, streak calendar, due reviews, focus timer, case problems and weakest topics
+- **Quiz** with shuffled choices, explanations (including why each wrong choice is wrong), flags, personal notes and an "I guessed" button
+- **Flashcards** for formulas, rules and tax tables, with read-aloud and auto-play
 - **Mock exam** timed at the board's pace (3 hours per 70 items), scored with the 75% / 65% passing rule
 - **Spaced repetition**: missed questions come back after 1, 3, 7, 14 and 30 days
 - **Review my misses** grouped by subject, plus flagged questions
 - **Progress** per subject and topic, with per-subject reset and a code to move progress between devices
-- **Reference** sheets with search, and a built-in calculator
+- **Reference** sheets with search and print/PDF, and a movable built-in calculator
+- **Speed tracking** against the board pace, **milestones**, and **challenge links** you can send her
 - Works **offline** once opened, and installs like an app on phones, tablets and laptops
 
 ## Open it
