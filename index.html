@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sheet.fixed{max-height:min(calc(100vh - 24px),820px);max-height:min(calc(100dvh - 24px),820px);min-height:0;display:flex;flex-direction:column;padding-bottom:0}
 .sheet.fixed .body{flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;margin:0 -6px;padding:0 6px 12px;scrollbar-width:thin}
 .sheet.fixed .nav{flex:none;margin-top:0;background:transparent;padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
-.btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--g);color:#fff;font-weight:600}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:light-dark(#0f5c4a,#23806a);color:#fff;font-weight:600}
 .btn.alt{background:var(--paper);color:var(--ink);border:1.5px solid var(--rule)}
 .btn:disabled{cursor:default;background:light-dark(#b9d3c8,#2a4a40);color:light-dark(#f4faf7,#8fb0a4)}
 .btn.alt:disabled{background:var(--paper);color:var(--mute);border-color:var(--rule)}
@@ -139,7 +139,7 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 .pm{height:12px;border-radius:6px;background:var(--g2);overflow:hidden}.pm i{display:block;height:100%;background:var(--g)}
 .pr small{grid-column:2/3;color:var(--mute);font-size:14px;margin-top:-6px}
 .pr{cursor:pointer;border-radius:8px}.pr:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.pa{grid-column:1/-1;display:none;gap:8px;flex-wrap:wrap;padding:6px 0 4px}.pr.open .pa{display:flex}.pr.open{background:var(--g2);margin:0 -10px;padding-inline:10px}
+.pa{grid-column:1/-1;display:none;gap:8px;flex-wrap:wrap;padding:6px 0 4px}.pr.open .pa{display:flex}.pr.open .pm{background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule)}.pr.open{background:var(--g2);margin:0 -10px;padding-inline:10px}
 .sr{grid-column:3/4;justify-self:end;min-height:40px;padding:0 14px;font-size:14px;margin-top:-6px}
 .sr[data-c]{background:var(--redbg);color:var(--red);border-color:var(--red)}
 #ptot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 0 12px;border-bottom:1px solid var(--rule)}
@@ -152,8 +152,9 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.7.0",UPDATED="Dec 3, 2026";
+const VERSION="1.7.1",UPDATED="Dec 3, 2026";
 const LOG=[
+ ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
  ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
  ["1.6.0","Dec 3, 2026",["Progress now shows correct answers out of each subject's total questions, based on the latest try, instead of adding up every attempt","Reset button for each subject (tap twice to confirm)","Overall score across all subjects at the top of Progress"]],
  ["1.5.1","Dec 3, 2026",["Answer choices are shuffled every time a question appears, so the correct letter changes"]],
@@ -420,7 +421,7 @@ function prog(){
     const mw=missItems(k).length;
     return `<div class="pr" data-open="${k}" role="button" tabindex="0" aria-expanded="false"><b>${k}</b><div class="pm"><i style="width:${p}%"></i></div><span>${c+w?`${c}/${t} · ${p}%`:"Not started"}</span>
       <small>${SUBJ[k]}${c+w<t&&c+w?` · ${t-c-w} not tried`:""}${w?` · ${w} to review`:""}</small>${c+w?`<button class="btn alt sr" data-rs="${k}">Reset</button>`:""}
-      <div class="pa"><button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button><button class="btn alt" data-act="miss:${k}" ${mw?"":"disabled"}>Review ${k} misses${mw?` (${mw})`:""}</button></div></div>`}).join("");
+      <div class="pa"><button class="btn" data-act="quiz:${k}">${c+w?"Retake":"Start"} ${k} quiz</button>${mw?`<button class="btn alt" data-act="miss:${k}">Review ${k} misses (${mw})</button>`:""}</div></div>`}).join("");
 }
 function resetSubj(k){const ids=new Set(Q.filter(x=>!k||x.s===k).map(x=>x.id));ids.forEach(id=>delete st.last[id]);st.missed=st.missed.filter(id=>!ids.has(id));if(!k)st.stats={};save();prog()}
 document.addEventListener("click",e=>{
