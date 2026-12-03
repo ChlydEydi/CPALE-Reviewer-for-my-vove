@@ -124,7 +124,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .big{font-family:Archivo,sans-serif;font-size:clamp(44px,8vw,72px);font-weight:800;color:var(--g);line-height:1}
 :root .big{color:light-dark(#0f5c4a,#9fe0c8)}
 .end{text-align:center;padding:30px 0}.end p{color:var(--mute)}
-@media(hover:none){.kb{visibility:hidden}}
+.tch{display:none}
+@media(hover:none){.kb{display:none}.tch{display:inline}}
 </style>
 <main class="sheetband"><div class="wrap">
   <section class="sheet" id="sheet" aria-live="polite"></section>
@@ -159,7 +160,7 @@ body.cv .sheetband{padding-bottom:var(--below,40px)}
 
 <script>
 {
-const VERSION="1.8.2",UPDATED="Dec 3, 2026";
+const VERSION="1.8.3",UPDATED="Dec 3, 2026";
 const LOG=[
  ["1.7.1","Dec 3, 2026",["Subjects with no misses show only the quiz button","Progress bar stays visible when a subject is opened","Brighter buttons in dark mode"]],
  ["1.7.0","Dec 3, 2026",["Review my misses shows every subject's latest results, grouped by subject, each with its own Review button","Tap a subject in Progress to retake its quiz or review its misses"]],
@@ -347,7 +348,7 @@ function render(){
   sheet.innerHTML=`<div class="body">`+head()+`<div class="meta"><span><span class="tag">${q.s}</span> ${SUBJ[q.s]}</span><span class="cnt">${mode==="missed"?"Review ":"Question "}${i+1} of ${list.length} · Score ${score}</span></div>
    <p class="q"></p><div class="ch">${(perm=shuf(q.c.map((_,k)=>k))).map((c,k)=>`<button data-k="${k}"><b>${"ABCD"[k]}</b><span></span></button>`).join("")}</div>
    <div class="ex"><strong></strong><span></span></div></div>
-   <div class="nav"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
+   <div class="nav"><span class="hint kb" style="margin:0">Keys 1–4 to answer, Enter for next</span><span class="hint tch" style="margin:0">Swipe left for next</span><button class="btn" data-go="next" disabled>Next</button></div>`;
   sheet.querySelector(".q").textContent=q.q;
   sheet.querySelectorAll(".ch span").forEach((s,k)=>s.textContent=q.c[perm[k]]);
 }
@@ -466,10 +467,13 @@ document.addEventListener("keydown",e=>{
   else if(mode==="cards"&&e.key==="ArrowRight"&&i<list.length)go("next");
   else if(mode==="cards"&&e.key==="ArrowLeft")go("prev");
 });
-let sx=null;
-sheet.addEventListener("touchstart",e=>{if(mode==="cards")sx=e.touches[0].clientX},{passive:true});
-sheet.addEventListener("touchend",e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
-  if(Math.abs(dx)>60&&i<list.length){dx<0?go("next"):go("prev")}},{passive:true});
+// Swipe: flashcards go both ways; quiz questions go to the next one after answering.
+let sx=null,sy=0;
+sheet.addEventListener("touchstart",e=>{if(!sheet.classList.contains("fixed"))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+sheet.addEventListener("touchend",e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5||i>=list.length)return;
+  if(mode==="cards"){dx<0?go("next"):go("prev")}
+  else if(dx<0&&picked!==null)go("next");},{passive:true});
 let dp=null;const ib=$("#inst");
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.style.display="inline-flex";ib.style.alignItems="center"});
 ib.addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;ib.style.display="none"});
