@@ -155,7 +155,6 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
   </section>
 </div></main>
 
-<div id="ledit" class="ovl" hidden role="dialog" aria-modal="true" aria-label="Edit secret messages"><div class="ovp" id="lpanel"></div></div>
 <div id="calc" hidden role="dialog" aria-label="Calculator">
   <div class="cbar"><span class="cttl">Calculator</span><span class="cmout" id="cmout"></span>
     <button class="cbtn" data-cmin aria-label="Minimize calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
@@ -253,18 +252,10 @@ textarea{width:100%;min-height:88px;resize:vertical}
 .q,.ex,.face h3,.face p,.rsec,.ans div,.ans summary span[data-aq],.mynote,.lovenote,input,textarea{-webkit-user-select:text;user-select:text}
 .lovenote{margin:18px auto 0;max-width:46ch;padding:14px 16px;border-radius:12px;background:var(--g2);font-size:19px;text-align:center}
 .lovenote b{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:6px}
-.lovewrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
-.secret{display:inline-flex;align-items:center;gap:10px;border-color:#ffb8cb!important;color:light-dark(#b0345a,#ffb8cb)!important}.secret svg{width:22px;height:22px}
-.lovewrap .lovenote{margin-top:0;animation:soft .5s ease-out}
-.ovl{position:fixed;inset:0;z-index:60;background:#0b1a1580;display:grid;place-items:center;padding:16px}
-.ovp{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper);border-radius:16px;border:1.5px solid var(--rule);box-shadow:0 20px 50px #0008;padding:20px}
-.ovp h2{font-size:24px;margin-bottom:6px}.ovp p{color:var(--mute);margin:4px 0 10px}
-.ovp textarea{min-height:120px}.pin{width:160px;letter-spacing:.4em;text-align:center;min-height:48px}
-.lerr{color:var(--red);min-height:1.4em;margin:6px 0 0;font-size:15px}
 </style>
 <script>
 {
-const VERSION="2.3.0",UPDATED="Dec 3, 2026";
+const VERSION="2.3.1",UPDATED="Dec 3, 2026";
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -335,7 +326,7 @@ const LOVE_DEF={
  good:["Congrats hun!!!!!!😁","Galing ng vove ko 😍","Pahinga ka muna saglit 😘","I love youuuuu ❤️","Baka future CPA ko yan 🥰","What if hun time name veve 😉"],
  tough:["Laban lang hun ko 😗","Break time muna po 👌","Lika foodtrip muna 😙"],
  sig:["Chlyde","Vove","Hun","Eydi","Pogi"]};
-const love=()=>{let s={};try{s=JSON.parse(localStorage.getItem("cpale-love"))||{}}catch(e){}const o={};for(const k in LOVE_DEF)o[k]=Array.isArray(s[k])&&s[k].length?s[k]:LOVE_DEF[k];return o};
+
 
 const F=[
 ["FAR","Fundamental vs enhancing qualitative characteristics","Fundamental: relevance (incl. materiality) and faithful representation.\nEnhancing: comparability, verifiability, timeliness, understandability."],
@@ -394,43 +385,9 @@ function record(q,ok){
   else if(st.srs[q.id]&&st.srs[q.id].due<=T){const s=st.srs[q.id].step+1;if(s>=GAPS.length)delete st.srs[q.id];else st.srs[q.id]={step:s,due:T+GAPS[s]}}
   const k=nstr(T);st.days[k]=(st.days[k]||0)+1;save();
 }
-function loveNote(good){return `<div class="lovewrap" data-lv="${good?"good":"tough"}"><button class="btn alt secret" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 17.2l-1.1-1c-1.6-1.4-2.4-2.1-2.4-3a1.5 1.5 0 0 1 2.7-.9 1.5 1.5 0 0 1 2.7.9c0 .9-.8 1.6-2.4 3z" fill="currentColor"/></svg> Open your secret message</button></div>`}
-function fillLove(){}
-function revealLove(w){const L=love(),list=L[w.dataset.lv],msg=list[Math.random()*list.length|0],sig=L.sig[Math.random()*L.sig.length|0];
-  w.innerHTML=`<p class="lovenote"><span></span><b></b></p><button class="mini" data-ledit>Edit messages</button>`;
-  w.querySelector("span").textContent=msg;w.querySelector("b").textContent="from "+sig}
-// ---- message editor, protected by a PIN ----
-const lpanel=document.getElementById("lpanel"),ledit=document.getElementById("ledit"),$$=s=>document.querySelector(s);
-const getPin=()=>{try{return localStorage.getItem("cpale-love-pin")||""}catch(e){return ""}};
-function openEditor(){ledit.hidden=false;const has=!!getPin();
-  lpanel.innerHTML=`<h2>${has?"Enter your PIN":"Set a PIN"}</h2><p>${has?"Only you can edit the secret messages.":"Pick a 4-digit PIN so only you can edit the secret messages on this device."}</p>
-   <input class="pin" id="lpin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
-   ${has?"":`<input class="pin" id="lpin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Repeat PIN" placeholder="again" style="margin-left:8px">`}
-   <p class="lerr" id="lerr" role="alert"></p><div class="row"><button class="btn" data-lpin>${has?"Unlock":"Set PIN"}</button><button class="btn alt" data-lclose>Cancel</button></div>`;
-  setTimeout(()=>$$("#lpin").focus(),50)}
-function pinSubmit(){const v=$$("#lpin").value,has=getPin();
-  if(!/^\d{4}$/.test(v)){$$("#lerr").textContent="Use exactly 4 digits.";return}
-  if(has){if(v!==has){$$("#lerr").textContent="Wrong PIN.";$$("#lpin").value="";return}}
-  else{if(v!==$$("#lpin2").value){$$("#lerr").textContent="The two PINs don't match.";return}try{localStorage.setItem("cpale-love-pin",v)}catch(e){}}
-  editorForm()}
-function editorForm(){const L=love();
-  lpanel.innerHTML=`<h2>Secret messages</h2><p>One message per line. Saved on this device.</p>
-   <label class="lbl" for="lg">When she does great (75% and up, or passes a mock exam)</label><textarea id="lg"></textarea>
-   <label class="lbl" for="lt">When she's struggling (below 75%)</label><textarea id="lt"></textarea>
-   <label class="lbl" for="ls">Signatures, picked at random ("from …")</label><textarea id="ls" style="min-height:90px"></textarea>
-   <p class="lerr" id="lerr" role="alert"></p>
-   <div class="row"><button class="btn" data-lsave>Save</button><button class="btn alt" data-lclose>Cancel</button><button class="btn alt" data-lreset>Restore originals</button><button class="btn alt" data-lpinreset>Change PIN</button></div>`;
-  $$("#lg").value=L.good.join("\n");$$("#lt").value=L.tough.join("\n");$$("#ls").value=L.sig.join("\n")}
-const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean);
-ledit.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target===ledit){ledit.hidden=true;return}if(!b)return;
-  if("lclose" in b.dataset)ledit.hidden=true;
-  else if("lpin" in b.dataset)pinSubmit();
-  else if("lsave" in b.dataset){const o={good:lines($$("#lg").value),tough:lines($$("#lt").value),sig:lines($$("#ls").value)};
-    if(!o.good.length||!o.tough.length||!o.sig.length){$$("#lerr").textContent="Each box needs at least one line.";return}
-    try{localStorage.setItem("cpale-love",JSON.stringify(o))}catch(e){}ledit.hidden=true}
-  else if("lreset" in b.dataset){if(!b.dataset.c){b.dataset.c=1;b.textContent="Tap again to restore";return}try{localStorage.removeItem("cpale-love")}catch(e){}editorForm()}
-  else if("lpinreset" in b.dataset){try{localStorage.removeItem("cpale-love-pin")}catch(e){}openEditor()}});
-ledit.addEventListener("keydown",e=>{if(e.key==="Escape")ledit.hidden=true;else if(e.key==="Enter"&&e.target.classList.contains("pin"))pinSubmit()});
+let loveMsg="",loveSig="";
+function loveNote(good){const L=LOVE_DEF[good?"good":"tough"];loveMsg=L[Math.random()*L.length|0];loveSig=LOVE_DEF.sig[Math.random()*LOVE_DEF.sig.length|0];return `<p class="lovenote" data-love><span></span><b></b></p>`}
+function fillLove(){const el=sheet.querySelector("[data-love]");if(el){el.querySelector("span").textContent=loveMsg;el.querySelector("b").textContent="from "+loveSig}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 
 let subj=st.subj||"ALL",mode="today",list=[],i=0,picked=null,score=0,flip=false,perm=[];
@@ -717,8 +674,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.open){const was=b.classList.contains("open");document.querySelectorAll(".pr.open").forEach(x=>x.classList.remove("open"));if(!was)b.classList.add("open");b.setAttribute("aria-expanded",!was)}
   else if(b.dataset.go==="rvclear"){st.missed=st.missed.filter(id=>!st.last[id]);save();board();prog()}
   else if("calc" in b.dataset)toggleCalc(cal.hidden);
-  else if("reveal" in b.dataset)revealLove(b.closest(".lovewrap"));
-  else if("ledit" in b.dataset)openEditor();
+
   else if(b.dataset.k)answer(+b.dataset.k);
   else if(b.dataset.mk)mockPick(+b.dataset.mk);
   else if(b.dataset.flag){const id=+b.dataset.flag,on=st.flags.includes(id);st.flags=on?st.flags.filter(x=>x!==id):[...st.flags,id];save();b.outerHTML=flagBtn(id)}
@@ -741,7 +697,6 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.open){e.preventDefault();e.target.click();return}
-  if(!ledit.hidden)return;
   if(calcOpen()&&!(e.target.closest&&e.target.closest("input,textarea"))&&calcKey(e))return;
   if(e.target.closest&&e.target.closest("#subs,.modes,input,textarea,#calc"))return;
   if(mode==="mock"&&mk.run){if(/^[1-4]$/.test(e.key))mockPick(+e.key-1);else if(e.key==="ArrowRight"||e.key==="Enter")go("mnext");else if(e.key==="ArrowLeft")go("mprev");return}
