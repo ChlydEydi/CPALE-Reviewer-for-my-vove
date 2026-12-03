@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>CPALE Reviewer</title>
+<title>CPALE Reviewer for my Vove</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .top{background:var(--g);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 64px max(5vw,16px,env(safe-area-inset-left))}
 .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #inst{display:none;flex:none}
+.ver{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:#cfe8dd;border:1px solid #ffffff44;border-radius:6px;padding:1px 8px}
 .top h1{font-size:clamp(32px,5vw,46px);font-weight:800}
 .top p{margin:6px 0 18px;color:#cfe8dd;max-width:60ch}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -46,7 +47,7 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .modes .chip{border-radius:10px}
 </style>
 <header class="top"><div class="wrap">
-  <div class="tt"><h1>CPALE Reviewer</h1><button class="chip" id="inst">Install app</button></div>
+  <div class="tt"><div><h1>CPALE Reviewer for my Vove</h1><span class="ver" id="ver"></span></div><button class="chip" id="inst">Install app</button></div>
   <p>Practice questions and flashcards for all six board subjects. Pick a subject, then take a quiz or flip through cards.</p>
   <div class="row" id="subs" role="group" aria-label="Subject"></div>
   <div class="row modes" role="group" aria-label="Mode">
@@ -108,16 +109,26 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .pm{height:12px;border-radius:6px;background:var(--g2);overflow:hidden}.pm i{display:block;height:100%;background:var(--g)}
 .pr small{grid-column:2/4;color:var(--mute);font-size:14px;margin-top:-6px}
 .reset{margin-top:16px}
+.log{margin-top:28px;border-top:1px solid var(--rule);padding-top:14px}
+.log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.log h3{font-size:16px;margin:14px 0 4px}.log ul{margin:0;padding-left:20px;color:var(--mute)}
 </style>
 <section class="prog"><div class="wrap">
   <h2>Your progress</h2>
   <p>Accuracy per subject, saved on this device.</p>
   <div id="prog"></div>
   <button class="btn alt reset" id="reset">Reset progress</button>
+  <details class="log"><summary>What's new · <span id="ver2"></span></summary><div id="log"></div></details>
 </div></section>
 
 <script>
 {
+const VERSION="1.1.0",UPDATED="Dec 3, 2026";
+const LOG=[
+ ["1.1.0","Dec 3, 2026",["New title: CPALE Reviewer for my Vove","Version number and this update log"]],
+ ["1.0.1","Dec 3, 2026",["Interest income tax updated to CMEPA rules (20% on all deposits from July 2025)","Clearer choices in the One Person Corporation question","Score screen shows the full passing rule (75% average, no subject below 65%)"]],
+ ["1.0.0","Dec 3, 2026",["First release: 48 practice questions and 36 flashcards across FAR, AFAR, AUD, MS, RFBT and TAX","Installable app that works offline"]]
+];
 const SUBJ={FAR:"Financial Accounting & Reporting",AFAR:"Advanced Financial Accounting & Reporting",AUD:"Auditing",MS:"Management Services",RFBT:"Regulatory Framework for Business Transactions",TAX:"Taxation"};
 const Q=[
 // FAR
@@ -308,6 +319,9 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;ib.sty
 ib.addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;ib.style.display="none"});
 window.addEventListener("appinstalled",()=>{ib.style.display="none"});
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("#ver").textContent="Version "+VERSION+" · Updated "+UPDATED;
+$("#ver2").textContent="Version "+VERSION;
+$("#log").innerHTML=LOG.map(l=>`<h3>Version ${l[0]} · ${l[1]}</h3><ul>${l[2].map(x=>`<li>${x}</li>`).join("")}</ul>`).join("");
 start();prog();
 }
 </script>

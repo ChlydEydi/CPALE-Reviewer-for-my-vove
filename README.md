@@ -1,4 +1,4 @@
-# CPALE Reviewer
+# CPALE Reviewer for my Vove
 
 Practice questions and flashcards for the Philippine CPA Licensure Examination, covering FAR, AFAR, Auditing, Management Services, RFBT and Taxation.
 
@@ -24,6 +24,6 @@ After installing, it opens in its own window with no browser bars and works with
 
 ## Updating
 
-Edit `index.html`, commit and push. Installed copies pick up the change the next time they're opened with internet. If you change the list of files, bump `CACHE` in `sw.js` (e.g. `cpale-v2`).
+Edit `index.html`, bump `VERSION` and add a line to `LOG` at the top of the script, then commit and push. Installed copies pick up the change the next time they're opened with internet. If you change the list of files, also update `CACHE` in `sw.js` to the new version.
 
 > Tax rates follow TRAIN (2023 onward schedule) and CREATE. Always cross-check with current review materials and the BOA syllabus.
